@@ -331,8 +331,10 @@ function speak(text, opts) {
       u.lang = 'ko-KR';
       const v = pickVoice(opts.voice); if (v) u.voice = v;
       u.rate = Number(opts.rate || settings().rate) || 1;
+      u.volume = 1;
       let done = false;
       const fin = () => { if (done) return; done = true; clearTimeout(safety); next(); };
+      try { if (speechSynthesis.paused) speechSynthesis.resume(); } catch (e) {}
       const safety = setTimeout(fin, 3000 + u.text.length * 280);
       u.onend = fin; u.onerror = fin;
       speechSynthesis.speak(u);
@@ -345,39 +347,59 @@ function stopSpeak() { speakToken++; try { speechSynthesis.cancel(); } catch (e)
 /* ---------- Gemini ---------- */
 const MODEL_CANDIDATES = ['gemini-flash-latest', 'gemini-3.8-flash', 'gemini-3.6-flash',
   'gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-3.1-flash-lite', 'gemini-2.5-flash'];
-async function gemini(system, contents, maxTokens) {
+async function gemini(system, contents, maxTokens, onTry) {
   const s = settings();
   if (!s.apiKey) throw new Error('KEY');
-  const list = [...new Set([s.model, store.get('workingModel', ''), ...MODEL_CANDIDATES].filter(Boolean))];
-  let lastErr = null, sawQuota = false;
+  const okName = m => typeof m === 'string' && /^[a-z0-9][a-z0-9.\-]*$/i.test(m);
+  const list = [...new Set([s.model, store.get('workingModel', ''), ...MODEL_CANDIDATES].filter(okName))];
+  let lastErr = null, sawQuota = false, sawTimeout = false, sawBusy = false;
   for (const m of list) {
-    let res;
-    try {
-      res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(m) + ':generateContent', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': s.apiKey },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: system }] },
-          contents,
-          generationConfig: { temperature: 0.9, maxOutputTokens: maxTokens || 2048 }
-        })
-      });
-    } catch (e) { throw new Error('NET'); }
-    if (res.ok) {
-      const j = await res.json();
-      const parts = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [];
-      const text = parts.filter(p => p.text && !p.thought).map(p => p.text).join('').trim();
-      store.set('workingModel', m);
-      if (text) return text;
-      lastErr = new Error('AI가 빈 대답을 했어요'); continue;
+    if (onTry) onTry(m);
+    // 생각(thinking)을 줄여서 빨리 대답하게 함. 지원 안 하는 모델이면 빼고 다시 보냄
+    const thinking = /^gemini-2\./.test(m) ? { thinkingBudget: 0 } : { thinkingLevel: 'low' };
+    let busyRetried = false;
+    const attempts = [true, false];
+    for (let ai = 0; ai < attempts.length; ai++) {
+      const useThinking = attempts[ai];
+      const gen = { temperature: 0.9, maxOutputTokens: maxTokens || 2048 };
+      if (useThinking) gen.thinkingConfig = thinking;
+      const ctrl = new AbortController();
+      const to = setTimeout(() => ctrl.abort(), 20000);
+      let res;
+      try {
+        res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(m) + ':generateContent', {
+          method: 'POST', signal: ctrl.signal,
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': s.apiKey },
+          body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents, generationConfig: gen })
+        });
+      } catch (e) {
+        clearTimeout(to);
+        if (e.name === 'AbortError') { sawTimeout = true; lastErr = new Error('응답 시간 초과: ' + m); break; }
+        throw new Error('NET');
+      }
+      clearTimeout(to);
+      if (res.ok) {
+        const j = await res.json();
+        const parts = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [];
+        const text = parts.filter(p => p.text && !p.thought).map(p => p.text).join('').trim();
+        if (text) { store.set('workingModel', m); return text; }
+        lastErr = new Error('AI가 빈 대답을 했어요'); break;
+      }
+      const body = await res.text();
+      if (useThinking && res.status === 400 && /thinking/i.test(body)) continue;
+      if (res.status === 404 || (res.status === 400 && /not found|not supported|unsupported|invalid model|model name/i.test(body))) { lastErr = new Error('모델 없음: ' + m); break; }
+      if (res.status === 429) { sawQuota = true; break; }
+      if (res.status >= 500) {
+        if (!busyRetried) { busyRetried = true; await new Promise(r => setTimeout(r, 1200)); attempts.splice(ai + 1, 0, useThinking); continue; }
+        sawBusy = true; lastErr = new Error('AI 서버가 바빠요'); break;
+      }
+      if (res.status === 403 || (res.status === 400 && /api key/i.test(body))) throw new Error('KEY');
+      throw new Error('오류 ' + res.status + ': ' + body.slice(0, 160));
     }
-    const body = await res.text();
-    if (res.status === 404 || (res.status === 400 && /not found|not supported|unsupported|invalid model/i.test(body))) { lastErr = new Error('모델 없음: ' + m); continue; }
-    if (res.status === 429) { sawQuota = true; continue; }
-    if (res.status === 403 || (res.status === 400 && /api key/i.test(body))) throw new Error('KEY');
-    throw new Error('오류 ' + res.status + ': ' + body.slice(0, 160));
   }
   if (sawQuota) throw new Error('QUOTA');
+  if (sawBusy) throw new Error('지금 AI 서버가 바빠요(구글 쪽 일시적 문제). 조금 뒤에 다시 걸어 주세요.');
+  if (sawTimeout) throw new Error('AI 응답이 너무 늦어요. 잠시 후 다시 걸어 주세요.');
   throw lastErr || new Error('사용할 수 있는 모델이 없어요');
 }
 function errText(e) {
@@ -495,7 +517,11 @@ async function startCall() {
     setStatus('사용 불가'); return;
   }
   // 아이폰/안드로이드: 사용자가 누른 순간에 음성 재생을 깨워 둠
-  try { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(' ')); } catch (e) {}
+  try {
+    const u0 = new SpeechSynthesisUtterance('네'); u0.lang = 'ko-KR'; u0.volume = 0.01;
+    const v0 = pickVoice(); if (v0) u0.voice = v0;
+    speechSynthesis.speak(u0);
+  } catch (e) {}
   try { if (navigator.wakeLock) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
   callActive = true; convo = []; silence = 0;
   callStart = Date.now();
@@ -510,8 +536,16 @@ async function aiTurn(userText) {
   convo.push({ role: 'user', parts: [{ text: userText }] });
   setStatus('생각 중…');
   let reply;
-  try { reply = await gemini(systemPrompt(), convo.slice(-30)); }
-  catch (e) { convo.pop(); hangup(errText(e)); return; }
+  try { reply = await gemini(systemPrompt(), convo.slice(-30), 0, m => setStatus('생각 중… (' + m + ')')); }
+  catch (e) {
+    convo.pop();
+    if (!convo.some(h => h.role === 'model')) { hangup(errText(e)); return; }
+    $('#callErr').textContent = errText(e);
+    await speak('죄송해요, 잘 못 들었어요. 다시 한 번 말씀해 주시겠어요?');
+    if (!callActive) return;
+    setTimeout(() => { $('#callErr').textContent = ''; }, 6000);
+    listen(); return;
+  }
   if (!callActive) return;
   const end = /\[끊기\]/.test(reply);
   const clean = reply.replace(/\[끊기\]/g, '').replace(/[*#_`>\[\]()]/g, '').trim();
