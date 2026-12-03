@@ -25,6 +25,7 @@
     background:var(--panel);color:var(--text);border:1px solid var(--line)}
   button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
   button:active{transform:scale(.98)}
+  button.x{padding:6px 10px;border-radius:10px;font-size:13px;flex:none}
   input,textarea,select{font:inherit;font-size:16px;width:100%;background:var(--panel);color:var(--text);
     border:1px solid var(--line);border-radius:12px;padding:11px 12px}
   textarea{min-height:90px;resize:vertical;line-height:1.5}
@@ -39,22 +40,38 @@
     background:#0b0d11;border:1px dashed var(--line);border-radius:10px;padding:10px 12px;margin:8px 0}
   .step{display:flex;gap:10px;margin:10px 0}
   .step b.n{flex:none;width:24px;height:24px;border-radius:50%;background:var(--accent);display:grid;place-items:center;font-size:13px}
+  .top{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+  .top h1{margin:0;flex:1}
 
   /* 홈 */
-  .clock{font-size:60px;font-weight:200;letter-spacing:-2px;margin-top:20px;text-align:center}
-  .date{color:var(--sub);text-align:center;margin-bottom:20px}
+  .clock{font-size:60px;font-weight:200;letter-spacing:-2px;margin-top:16px;text-align:center}
+  .date{color:var(--sub);text-align:center;margin-bottom:18px}
   .next b{font-size:18px}
-  .log{list-style:none;margin:0;padding:0}
-  .log li{padding:10px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.45}
-  .log li:first-child{border-top:0}
-  .log .t{color:var(--sub);font-size:12px}
+  .list{list-style:none;margin:0;padding:0}
+  .list li{padding:10px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.45}
+  .list li:first-child{border-top:0}
+  .list .t{color:var(--sub);font-size:12px}
+  .list li.tap{cursor:pointer}
+  .list li .row{align-items:flex-start}
   .bigcall{width:100%;padding:16px;font-size:17px;margin-bottom:12px}
+  .two{display:flex;gap:8px;margin-bottom:12px}
+  .two button{flex:1;padding:14px 8px}
+
+  /* 대화 기록 */
+  .bubbles{display:flex;flex-direction:column;gap:8px}
+  .bub{max-width:85%;padding:10px 13px;border-radius:16px;font-size:15px;line-height:1.5}
+  .bub.ai{background:var(--panel);border:1px solid var(--line);align-self:flex-start;border-bottom-left-radius:4px}
+  .bub.me{background:var(--accent);align-self:flex-end;border-bottom-right-radius:4px}
+
+  /* 기억 노트 */
+  .note{display:flex;gap:8px;margin-bottom:8px}
+  .note textarea{min-height:46px;font-size:15px;padding:9px 11px}
 
   /* 수신/통화 */
   #incoming,#call{align-items:center;text-align:center;
     background:radial-gradient(circle at 50% 30%,#1f2a4a 0%,var(--bg) 70%)}
   .avatar{width:128px;height:128px;border-radius:50%;display:grid;place-items:center;font-size:54px;font-weight:700;
-    background:linear-gradient(135deg,#6c8cff,#a46cff);margin:60px auto 18px;position:relative}
+    background:linear-gradient(135deg,#6c8cff,#a46cff);margin:56px auto 18px;position:relative}
   .avatar.pulse::before,.avatar.pulse::after{content:"";position:absolute;inset:0;border-radius:50%;
     border:2px solid #8aa2ff;animation:ring 2s infinite}
   .avatar.pulse::after{animation-delay:1s}
@@ -63,12 +80,14 @@
   @keyframes talk{from{box-shadow:0 0 0 0 #6c8cff66}to{box-shadow:0 0 0 18px #6c8cff00}}
   .who{font-size:28px;font-weight:700}
   .status{color:var(--sub);margin-top:6px;min-height:22px}
-  .caption{margin:24px 4px 0;min-height:90px;font-size:18px;line-height:1.55;max-height:36vh;overflow:auto}
+  .caption{margin:22px 4px 0;min-height:90px;font-size:18px;line-height:1.55;max-height:34vh;overflow:auto}
   .caption .me{color:var(--sub)}
+  .hint{font-size:12px;color:var(--sub);margin-top:8px;min-height:16px}
   .callbtns{margin-top:auto;display:flex;justify-content:space-around;width:100%;padding-bottom:24px}
-  .round{width:74px;height:74px;border-radius:50%;font-size:28px;display:grid;place-items:center;padding:0;border:0;color:#fff}
+  .round{width:72px;height:72px;border-radius:50%;font-size:27px;display:grid;place-items:center;padding:0;border:0;color:#fff}
   .round.g{background:var(--green)} .round.r{background:var(--red)}
   .round.m{background:#2a2f3a} .round.m.on{background:#fff;color:#111}
+  .round:disabled{opacity:.35}
   .lbl{font-size:12px;color:var(--sub);margin-top:8px}
   .err{color:#ffb3ba;font-size:14px;margin-top:10px;line-height:1.5}
 
@@ -79,8 +98,8 @@
   .days label{flex:1;text-align:center;background:var(--panel);border:1px solid var(--line);
     border-radius:10px;padding:10px 0;cursor:pointer;user-select:none}
   .days label.on{background:var(--accent);border-color:var(--accent)}
-  .switch{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:14px}
-  .switch input{width:auto;transform:scale(1.2)}
+  .switch{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:14px;line-height:1.4}
+  .switch input{width:auto;transform:scale(1.2);flex:none}
   .footer{display:flex;gap:8px;margin-top:24px;padding-bottom:20px}
   .footer button{flex:1}
 </style>
@@ -100,10 +119,36 @@
     </div>
     <div class="card err" id="homeErr" style="display:none"></div>
     <button class="primary bigcall" id="callNow">📞 지금 통화하기</button>
-    <button class="bigcall" id="callSoon">⏰ 1분 뒤에 전화 걸어 줘 (알림 테스트)</button>
-    <h2>최근 통화</h2>
-    <div class="card"><ul class="log" id="log"></ul></div>
+    <div class="two">
+      <button id="toNotes">🧠 기억 노트</button>
+      <button id="callSoon">⏰ 1분 뒤 전화 (테스트)</button>
+    </div>
+    <div id="remBox" style="display:none">
+      <h2>예약된 알림</h2>
+      <div class="card"><ul class="list" id="remList"></ul></div>
+    </div>
+    <h2>최근 통화 <span class="small">(누르면 대화 전체 보기)</span></h2>
+    <div class="card"><ul class="list" id="log"></ul></div>
     <p class="small">예약은 앞으로 3일치까지만 걸려요. 전화를 받거나 이 화면을 열 때마다 자동으로 연장되니, 3일 넘게 안 열면 전화가 멈춰요.</p>
+  </section>
+
+  <!-- 대화 기록 -->
+  <section id="transcript" class="screen">
+    <div class="top"><button class="x" id="trBack">← 뒤로</button><h1>통화 내용</h1></div>
+    <div class="small" id="trMeta" style="margin-bottom:12px"></div>
+    <div class="bubbles" id="trBody"></div>
+  </section>
+
+  <!-- 기억 노트 -->
+  <section id="notes" class="screen">
+    <div class="top"><button class="x" id="ntBack">← 뒤로</button><h1>기억 노트</h1></div>
+    <p class="sub">자비스가 준서님에 대해 기억하는 것들이에요. 통화가 끝날 때마다 자동으로 정리되고, 직접 고치거나 지울 수도 있어요.</p>
+    <div id="ntList"></div>
+    <button id="ntAdd" style="width:100%">+ 직접 추가</button>
+    <div class="footer">
+      <button id="ntCancel">취소</button>
+      <button class="primary" id="ntSave">저장</button>
+    </div>
   </section>
 
   <!-- 수신 -->
@@ -123,9 +168,11 @@
     <div class="who" id="callName">자비스</div>
     <div class="status"><span id="timer">00:00</span> · <span id="callStatus">연결 중…</span></div>
     <div class="caption" id="caption"></div>
+    <div class="hint" id="hint"></div>
     <div class="err" id="callErr"></div>
     <div class="callbtns">
       <div><button class="round m" id="mute">🎙</button><div class="lbl">음소거</div></div>
+      <div><button class="round m" id="interrupt" disabled>✋</button><div class="lbl">끼어들기</div></div>
       <div><button class="round r" id="hangup">📞</button><div class="lbl">끊기</div></div>
     </div>
   </section>
@@ -155,9 +202,9 @@
 
     <h2>③ 캐릭터</h2>
     <label class="f">내 이름 (AI가 부를 이름)</label>
-    <input id="sUser" placeholder="예: 준서">
+    <input id="sUser" placeholder="예: 준서" autocomplete="off">
     <label class="f">AI 이름</label>
-    <input id="sAi" placeholder="예: 자비스">
+    <input id="sAi" placeholder="예: 자비스" autocomplete="off">
     <label class="f">AI 성격 / 말투</label>
     <textarea id="sPersona"></textarea>
 
@@ -168,17 +215,30 @@
     <div class="days" id="days"></div>
     <label class="switch"><input type="checkbox" id="sRandom"> 하루 한 번 아무 때나(10시~21시) 깜짝 전화</label>
 
-    <h2>⑤ 목소리</h2>
+    <h2>⑤ 아침 브리핑 (날씨)</h2>
+    <p class="small">오전 11시 전에 오는 전화에서 오늘 날씨와 예정된 일을 알려줘요.</p>
+    <div class="card" style="margin:8px 0 0">
+      <div class="small">날씨 지역</div>
+      <b id="locLabel">서울</b>
+      <div class="row" style="margin-top:10px">
+        <button id="useLoc" style="flex:1">📍 현재 위치로 설정</button>
+      </div>
+      <div class="small" id="locState" style="margin-top:8px"></div>
+    </div>
+    <label class="switch"><input type="checkbox" id="sBrief"> 아침 브리핑 켜기</label>
+
+    <h2>⑥ 목소리 · 대화</h2>
     <select id="sVoice"></select>
     <label class="f">말 속도 <span id="rateVal"></span></label>
     <input id="sRate" type="range" min="0.7" max="1.5" step="0.05">
     <button id="testVoice" style="margin-top:10px;width:100%">🔊 목소리 들어보기</button>
+    <label class="switch"><input type="checkbox" id="sBarge"> 자비스가 말하는 중에 "잠깐"이라고 하면 멈추기<br>(이어폰 쓸 때 추천. 스피커로 쓰면 잘 안 될 수 있어요. ✋ 버튼은 항상 돼요)</label>
 
     <h2>고급</h2>
     <label class="f">모델 이름 (비워 두면 자동)</label>
-    <input id="sModel" placeholder="자동">
+    <input id="sModel" placeholder="자동" autocomplete="off">
     <button id="newTopic" style="margin-top:10px;width:100%">🔁 주제 이름 새로 만들기</button>
-    <button id="clearMem" style="margin-top:10px;width:100%">🧹 통화 기록·기억 지우기</button>
+    <button id="clearMem" style="margin-top:10px;width:100%">🧹 통화 기록·기억 노트 모두 지우기</button>
 
     <div class="footer">
       <button id="cancelSet">취소</button>
@@ -193,7 +253,7 @@
 const $ = s => document.querySelector(s);
 const NTFY = 'https://ntfy.sh';
 
-/* ---------- 저장소 ---------- */
+/* ================= 저장소 / 설정 ================= */
 const store = {
   get(k, d) { try { const v = localStorage.getItem('aicall.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem('aicall.' + k, JSON.stringify(v)); } catch (e) {} }
@@ -207,15 +267,17 @@ const DEFAULTS = {
   apiKey: '', userName: '준서', aiName: '자비스',
   persona: '너는 나의 AI 비서야. 말투는 딱딱하지 않고 부드러운 존댓말을 써. 내 이름을 부를 때는 "준서님"이라고 불러.',
   times: ['08:00', '22:00'], days: [true, true, true, true, true, true, true],
-  randomCalls: true, voice: '', rate: 1.05, model: '', topic: ''
+  randomCalls: true, voice: '', rate: 1.05, model: '', topic: '',
+  brief: true, barge: false, lat: 37.5665, lon: 126.978, locName: '서울'
 };
 function settings() {
   const s = Object.assign({}, DEFAULTS, store.get('settings', {}));
   if (!s.topic) { s.topic = randomTopic(); store.set('settings', s); }
   return s;
 }
+function patchSettings(p) { store.set('settings', Object.assign(settings(), p)); }
 
-/* ---------- 공통 ---------- */
+/* ================= 공통 ================= */
 let phase = 'home';
 function show(id) {
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
@@ -227,8 +289,44 @@ const ymd = d => d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate());
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
 const pageUrl = () => location.origin + location.pathname;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function whenText(d) {
+  const t = new Date(), tm = new Date(); tm.setDate(tm.getDate() + 1);
+  const day = ymd(d) === ymd(t) ? '오늘' : ymd(d) === ymd(tm) ? '내일' : (d.getMonth() + 1) + '/' + d.getDate() + '(' + DAYS[d.getDay()] + ')';
+  return day + ' ' + hm(d);
+}
+function fullDate(d) {
+  return d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + DAYS[d.getDay()] + '요일 ' + hm(d);
+}
 
-/* ---------- ntfy (폰 알림) ---------- */
+/* ================= 할 일 알림 / 다시 걸기 ================= */
+// { id, at(초), text, kind: 'remind' | 'callback' }
+function reminders() {
+  const now = Date.now() / 1000;
+  return store.get('reminders', []).filter(r => r.at > now - 6 * 3600).sort((a, b) => a.at - b.at);
+}
+function saveReminders(list) { store.set('reminders', list); renderReminders(); }
+function addReminder(at, text, kind) {
+  const list = reminders();
+  const id = 'r' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36);
+  list.push({ id, at, text, kind });
+  saveReminders(list);
+  syncSchedule();
+  return id;
+}
+function removeReminder(id) { saveReminders(reminders().filter(r => r.id !== id)); syncSchedule(); }
+function renderReminders() {
+  const now = Date.now() / 1000;
+  const list = reminders().filter(r => r.at > now);
+  $('#remBox').style.display = list.length ? '' : 'none';
+  $('#remList').innerHTML = list.map(r =>
+    '<li><div class="row"><div style="flex:1"><div class="t">' + whenText(new Date(r.at * 1000)) + '</div>' +
+    (r.kind === 'callback' ? '📞 다시 전화하기' : '⏰ ' + esc(r.text)) +
+    '</div><button class="x" data-rid="' + r.id + '">삭제</button></div></li>').join('');
+  $('#remList').querySelectorAll('button').forEach(b => b.onclick = () => removeReminder(b.dataset.rid));
+}
+
+/* ================= ntfy (폰 알림) ================= */
 async function ntfyPublish(msg) {
   const s = settings();
   const body = JSON.stringify(Object.assign({ topic: s.topic }, msg));
@@ -238,7 +336,6 @@ async function ntfyPublish(msg) {
     return true;
   } catch (e) {
     if (/^ntfy /.test(e.message)) throw e;
-    // 응답을 못 읽는 환경이면 한 번 더 보냄 (같은 sequence_id라 중복되지 않음)
     await fetch(NTFY + '/', { method: 'POST', body, mode: 'no-cors' });
     return true;
   }
@@ -248,18 +345,17 @@ async function ntfyDelete(id) {
   try { await fetch(NTFY + '/' + t + '/' + id, { method: 'DELETE' }); }
   catch (e) { try { await fetch(NTFY + '/' + t + '/' + id + '/delete', { mode: 'no-cors' }); } catch (_) {} }
 }
-function callMsg(at, id) {
-  const s = settings();
+function callMsg(it) {
+  const s = settings(), ai = s.aiName || 'AI';
+  let message = ai + '에게서 전화가 왔어요. 눌러서 받기';
+  if (it.kind === 'remind') message = '⏰ ' + it.text + ' — 눌러서 받기';
+  if (it.kind === 'callback') message = ai + '가 다시 전화했어요. 눌러서 받기';
   return {
-    title: '📞 ' + (s.aiName || 'AI'),
-    message: (s.aiName || 'AI') + '에게서 전화가 왔어요. 눌러서 받기',
-    priority: 5, tags: ['telephone_receiver'],
-    click: pageUrl() + '?call=1&at=' + at,
-    sequence_id: id
+    title: '📞 ' + ai, message, priority: 5, tags: ['telephone_receiver'],
+    click: pageUrl() + '?call=1&at=' + it.at + (it.rid ? '&rid=' + it.rid : ''),
+    sequence_id: it.id
   };
 }
-
-/* 날짜별로 고정된 깜짝 전화 시간 (10:00~20:59) */
 function randomTimeFor(d) {
   const key = settings().topic + ymd(d);
   let h = 2166136261;
@@ -280,21 +376,26 @@ function plan() {
       const [h, m] = it.t.split(':').map(Number);
       const at = new Date(d); at.setHours(h, m, 0, 0);
       const ms = at.getTime();
-      if (ms > now + 30000 && ms < end) out.push({ id: 'c' + ymd(d) + it.t.replace(':', ''), at: Math.floor(ms / 1000), random: it.random });
+      if (ms > now + 30000 && ms < end) out.push({ id: 'c' + ymd(d) + it.t.replace(':', ''), at: Math.floor(ms / 1000), random: it.random, kind: 'regular' });
     }
+  }
+  for (const r of reminders()) {
+    const ms = r.at * 1000;
+    if (ms > now + 15000 && ms < end) out.push({ id: r.id, at: r.at, kind: r.kind, text: r.text, rid: r.id });
   }
   return out.sort((a, b) => a.at - b.at);
 }
-let syncing = false;
+let syncing = false, syncAgain = false;
 async function syncSchedule(force) {
   const s = settings();
-  if (syncing || !s.notifyOn) { renderSched(); return; }
+  if (!s.notifyOn) { renderSched(); return; }
+  if (syncing) { syncAgain = true; return; }
   syncing = true;
   const p = plan(), prev = store.get('sched', {}), next = {}, nowS = Date.now() / 1000;
   let fail = 0;
   for (const it of p) {
     if (!force && prev[it.id] === it.at) { next[it.id] = it.at; continue; }
-    try { await ntfyPublish(Object.assign(callMsg(it.at, it.id), { delay: String(it.at) })); next[it.id] = it.at; }
+    try { await ntfyPublish(Object.assign(callMsg(it), { delay: String(it.at) })); next[it.id] = it.at; }
     catch (e) { fail++; }
   }
   for (const id in prev) if (!(id in next) && prev[id] > nowS) await ntfyDelete(id);
@@ -302,6 +403,7 @@ async function syncSchedule(force) {
   store.set('schedFail', fail);
   syncing = false;
   renderSched();
+  if (syncAgain) { syncAgain = false; syncSchedule(); }
 }
 function renderSched() {
   const s = settings(), el = $('#schedState');
@@ -311,22 +413,48 @@ function renderSched() {
   el.innerHTML = '<span class="ok">✓ 앞으로 3일 동안 ' + n + '번 예약됨</span>';
 }
 
-/* ---------- 목소리 (TTS) ---------- */
+/* ================= 날씨 (Open-Meteo, 무료·키 없음) ================= */
+const WCODE = c => c === 0 ? '맑음' : c <= 2 ? '구름 조금' : c === 3 ? '흐림' : c <= 48 ? '안개' : c <= 57 ? '이슬비' :
+  c <= 67 ? '비' : c <= 77 ? '눈' : c <= 82 ? '소나기' : c <= 86 ? '눈보라' : '뇌우';
+let weatherCache = store.get('weather', null);
+async function getWeather() {
+  const s = settings();
+  if (weatherCache && Date.now() - weatherCache.t < 30 * 60e3 && weatherCache.loc === s.lat + ',' + s.lon) return weatherCache.text;
+  try {
+    const u = 'https://api.open-meteo.com/v1/forecast?latitude=' + s.lat + '&longitude=' + s.lon +
+      '&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=2';
+    const ctrl = new AbortController(); const to = setTimeout(() => ctrl.abort(), 4000);
+    const j = await (await fetch(u, { signal: ctrl.signal })).json(); clearTimeout(to);
+    const d = j.daily, r = Math.round;
+    const text = s.locName + ' 날씨 — 지금 ' + r(j.current.temperature_2m) + '도, ' + WCODE(j.current.weather_code) +
+      '. 오늘: ' + WCODE(d.weather_code[0]) + ', 최저 ' + r(d.temperature_2m_min[0]) + '도 / 최고 ' + r(d.temperature_2m_max[0]) + '도, 강수확률 ' + d.precipitation_probability_max[0] + '%' +
+      '. 내일: ' + WCODE(d.weather_code[1]) + ', 최저 ' + r(d.temperature_2m_min[1]) + '도 / 최고 ' + r(d.temperature_2m_max[1]) + '도, 강수확률 ' + d.precipitation_probability_max[1] + '%.';
+    weatherCache = { t: Date.now(), loc: s.lat + ',' + s.lon, text };
+    store.set('weather', weatherCache);
+    return text;
+  } catch (e) { return weatherCache ? weatherCache.text : ''; }
+}
+
+/* ================= 목소리 (TTS) ================= */
 function koVoices() { return speechSynthesis.getVoices().filter(v => /^ko/i.test(v.lang)); }
+const isHQ = v => /enhanced|premium|고품질|향상|natural/i.test(v.name + ' ' + (v.voiceURI || ''));
 function pickVoice(name) {
   const vs = koVoices(), s = settings();
-  const hq = v => /enhanced|premium|고품질|향상|natural/i.test(v.name + ' ' + (v.voiceURI || ''));
   const minsu = v => /민수|minsu/i.test(v.name + ' ' + (v.voiceURI || ''));
-  return vs.find(v => v.name === (name || s.voice)) ||
-         vs.find(v => minsu(v) && hq(v)) || vs.find(minsu) || vs.find(hq) ||
+  const want = name || s.voice;
+  return (want && (vs.find(v => v.voiceURI === want) || vs.find(v => v.name === want))) ||
+         vs.find(v => minsu(v) && isHQ(v)) || vs.find(minsu) || vs.find(isHQ) ||
          vs.find(v => /online|google/i.test(v.name)) || vs[0] || null;
+}
+function splitSentences(text) {
+  return text.replace(/([.!?…~]+)\s+/g, '$1\u0001').split(/\u0001|\n+/).map(p => p.trim()).filter(Boolean);
 }
 let speakToken = 0;
 function speak(text, opts) {
   opts = opts || {};
   const my = ++speakToken;
   return new Promise(resolve => {
-    const parts = (text.match(/[^.!?…~\n]+[.!?…~]*/g) || [text]).map(p => p.trim()).filter(Boolean);
+    const parts = splitSentences(text);
     let i = 0;
     const next = () => {
       if (my !== speakToken || (!callActive && !opts.always) || i >= parts.length) return resolve();
@@ -347,24 +475,23 @@ function speak(text, opts) {
 }
 function stopSpeak() { speakToken++; try { speechSynthesis.cancel(); } catch (e) {} }
 
-/* ---------- Gemini ---------- */
+/* ================= Gemini (스트리밍) ================= */
 const MODEL_CANDIDATES = ['gemini-flash-lite-latest', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite',
   'gemini-flash-latest', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-flash'];
-/* 스트리밍: 글자가 만들어지는 대로 onDelta로 넘겨줌 → 첫 문장부터 바로 말할 수 있음 */
-async function gemini(system, contents, maxTokens, onTry, onDelta) {
+async function gemini(system, contents, maxTokens, onDelta, opts) {
+  opts = opts || {};
   const s = settings();
   if (!s.apiKey) throw new Error('KEY');
   const okName = m => typeof m === 'string' && /^[a-z0-9][a-z0-9.\-]*$/i.test(m);
   const list = [...new Set([s.model, store.get('fastModel', ''), ...MODEL_CANDIDATES].filter(okName))];
   let lastErr = null, sawQuota = false, sawTimeout = false, sawBusy = false;
   for (const m of list) {
-    if (onTry) onTry(m);
     const thinkOpts = /^gemini-2\./.test(m)
       ? [{ thinkingBudget: 0 }, null]
       : [{ thinkingLevel: 'minimal' }, { thinkingLevel: 'low' }, null];
     let busyRetried = false;
     for (let ti = 0; ti < thinkOpts.length; ti++) {
-      const gen = { temperature: 0.9, maxOutputTokens: maxTokens || 1024 };
+      const gen = { temperature: opts.temperature == null ? 0.9 : opts.temperature, maxOutputTokens: maxTokens || 1024 };
       if (thinkOpts[ti]) gen.thinkingConfig = thinkOpts[ti];
       const ctrl = new AbortController();
       let to = setTimeout(() => ctrl.abort(), 15000);
@@ -377,7 +504,7 @@ async function gemini(system, contents, maxTokens, onTry, onDelta) {
         });
       } catch (e) {
         clearTimeout(to);
-        if (e.name === 'AbortError') { sawTimeout = true; lastErr = new Error('응답 시간 초과: ' + m); break; }
+        if (e.name === 'AbortError') { sawTimeout = true; lastErr = new Error('응답 시간 초과'); break; }
         throw new Error('NET');
       }
       if (res.ok) {
@@ -409,10 +536,10 @@ async function gemini(system, contents, maxTokens, onTry, onDelta) {
       clearTimeout(to);
       const body = await res.text();
       if (res.status === 400 && thinkOpts[ti] && /thinking/i.test(body)) continue;
-      if (res.status === 404 || (res.status === 400 && /not found|not supported|unsupported|invalid model|model name/i.test(body))) { lastErr = new Error('모델 없음: ' + m); break; }
+      if (res.status === 404 || (res.status === 400 && /not found|not supported|unsupported|invalid model|model name/i.test(body))) { lastErr = new Error('모델 없음'); break; }
       if (res.status === 429) { sawQuota = true; break; }
       if (res.status >= 500) {
-        if (!busyRetried) { busyRetried = true; await new Promise(r => setTimeout(r, 800)); ti--; continue; }
+        if (!busyRetried) { busyRetried = true; await sleep(800); ti--; continue; }
         sawBusy = true; lastErr = new Error('AI 서버가 바빠요'); break;
       }
       if (res.status === 403 || (res.status === 400 && /api key/i.test(body))) throw new Error('KEY');
@@ -432,7 +559,7 @@ function errText(e) {
   return m || '알 수 없는 오류';
 }
 
-/* ---------- 기록 / 기억 ---------- */
+/* ================= 통화 기록 / 기억 노트 ================= */
 function addLog(item) {
   const log = store.get('log', []);
   log.unshift(item);
@@ -441,26 +568,49 @@ function addLog(item) {
 }
 function renderLog() {
   const log = store.get('log', []);
-  $('#log').innerHTML = log.length ? log.slice(0, 8).map(l => {
+  $('#log').innerHTML = log.length ? log.slice(0, 10).map((l, i) => {
     const w = new Date(l.at), t = (w.getMonth() + 1) + '/' + w.getDate() + ' ' + hm(w);
-    return '<li><div class="t">' + t + ' · ' + esc(l.duration || '') + '</div>' + esc(l.summary || '통화함') + '</li>';
+    return '<li class="tap" data-i="' + i + '"><div class="t">' + t + ' · ' + esc(l.duration || '') + ' ›</div>' + esc(l.summary || '통화함') + '</li>';
   }).join('') : '<li style="color:var(--sub)">아직 통화 기록이 없어요.</li>';
+  $('#log').querySelectorAll('li.tap').forEach(li => li.onclick = () => openTranscript(+li.dataset.i));
 }
-function memoryText() {
-  return store.get('log', []).slice(0, 10).reverse().map(l => {
-    const d = new Date(l.at);
-    return '- ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + hm(d) + ': ' + (l.summary || '통화함');
-  }).join('\n') || '(아직 없음. 첫 통화야.)';
+function openTranscript(i) {
+  const l = store.get('log', [])[i]; if (!l) return;
+  const w = new Date(l.at);
+  $('#trMeta').textContent = fullDate(w) + ' · ' + (l.duration || '') + (l.summary ? ' · ' + l.summary : '');
+  const s = settings();
+  $('#trBody').innerHTML = (l.lines && l.lines.length)
+    ? l.lines.map(x => '<div class="bub ' + (x.who === 'me' ? 'me' : 'ai') + '">' + esc(x.text) + '</div>').join('')
+    : '<p class="small">이 통화는 대화 내용이 저장되지 않았어요. (기능 추가 전 통화)</p>';
+  show('transcript');
 }
+$('#trBack').onclick = () => goHome();
 
-/* ---------- 홈 ---------- */
+function notes() { return store.get('notes', []); }
+let draftNotes = [];
+function renderNotes() {
+  $('#ntList').innerHTML = draftNotes.length ? draftNotes.map((n, i) =>
+    '<div class="note"><textarea data-i="' + i + '" rows="2">' + esc(n) + '</textarea><button class="x" data-del="' + i + '">삭제</button></div>').join('')
+    : '<p class="small">아직 기억하는 게 없어요. 통화를 하면 자동으로 채워져요.</p>';
+  $('#ntList').querySelectorAll('textarea').forEach(t => t.oninput = () => { draftNotes[+t.dataset.i] = t.value; });
+  $('#ntList').querySelectorAll('button').forEach(b => b.onclick = () => { draftNotes.splice(+b.dataset.del, 1); renderNotes(); });
+}
+$('#toNotes').onclick = () => { draftNotes = [...notes()]; renderNotes(); show('notes'); };
+$('#ntAdd').onclick = () => { draftNotes.push(''); renderNotes(); const ts = $('#ntList').querySelectorAll('textarea'); if (ts.length) ts[ts.length - 1].focus(); };
+$('#ntSave').onclick = () => { store.set('notes', draftNotes.map(x => x.trim()).filter(Boolean).slice(0, 40)); goHome(); };
+$('#ntCancel').onclick = () => goHome();
+$('#ntBack').onclick = () => goHome();
+
+/* ================= 홈 ================= */
 function nextCallText() {
   const p = plan();
   if (!p.length) return '예약된 전화 없음';
-  const it = p[0], d = new Date(it.at * 1000), today = new Date();
-  const tm = new Date(); tm.setDate(tm.getDate() + 1);
-  const day = ymd(d) === ymd(today) ? '오늘 ' : ymd(d) === ymd(tm) ? '내일 ' : DAYS[d.getDay()] + '요일 ';
-  return day + (it.random ? '언젠가 (깜짝 전화)' : hm(d));
+  const it = p[0], d = new Date(it.at * 1000);
+  const w = whenText(d);
+  if (it.random) return w.split(' ')[0] + ' 언젠가 (깜짝 전화)';
+  if (it.kind === 'remind') return w + ' (⏰ ' + it.text + ')';
+  if (it.kind === 'callback') return w + ' (다시 전화)';
+  return w;
 }
 function tick() {
   const d = new Date();
@@ -468,146 +618,283 @@ function tick() {
   $('#date').textContent = (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + DAYS[d.getDay()] + '요일';
   if (phase === 'home') $('#nextCall').textContent = nextCallText();
 }
-function goHome() { show('home'); tick(); renderLog(); renderSched(); }
+function goHome() { show('home'); tick(); renderLog(); renderSched(); renderReminders(); }
 
-/* ---------- 수신 ---------- */
-let callReason = 'manual', notifiedAt = 0;
+/* ================= 수신 ================= */
+let callReason = 'manual', notifiedAt = 0, callReminder = null;
 function setAvatar() {
   const s = settings(), ch = (s.aiName || 'AI').trim().charAt(0);
   ['#inAvatar', '#callAvatar'].forEach(x => $(x).textContent = ch);
   ['#inName', '#callName'].forEach(x => $(x).textContent = s.aiName || 'AI');
 }
-$('#decline').onclick = () => { history_replace(); goHome(); };
-$('#accept').onclick = () => { history_replace(); startCall(); };
-$('#callNow').onclick = () => { callReason = 'manual'; setAvatar(); startCall(); };
+function clearUrl() { try { history.replaceState(null, '', pageUrl()); } catch (e) {} }
+$('#decline').onclick = () => { clearUrl(); goHome(); };
+$('#accept').onclick = () => { clearUrl(); startCall(); };
+$('#callNow').onclick = () => { callReason = 'manual'; callReminder = null; setAvatar(); startCall(); };
 $('#callSoon').onclick = async () => {
   const s = settings();
   if (!s.notifyOn) { alert('먼저 설정 ②에서 ntfy 앱을 구독하고 테스트 알림을 받아 주세요.'); return; }
   const at = Math.floor(Date.now() / 1000) + 60;
   try {
-    await ntfyPublish(Object.assign(callMsg(at, 'soon' + at), { delay: String(at) }));
-    $('#callSoon').textContent = '✓ 1분 뒤에 전화가 와요. 폰을 잠가 두고 기다려 보세요';
-    setTimeout(() => { $('#callSoon').textContent = '⏰ 1분 뒤에 전화 걸어 줘 (알림 테스트)'; }, 60000);
+    await ntfyPublish(Object.assign(callMsg({ id: 'soon' + at, at, kind: 'regular' }), { delay: String(at) }));
+    $('#callSoon').textContent = '✓ 1분 뒤에 와요';
+    setTimeout(() => { $('#callSoon').textContent = '⏰ 1분 뒤 전화 (테스트)'; }, 60000);
   } catch (e) { alert('알림 예약 실패: ' + e.message); }
 };
-function history_replace() { try { history.replaceState(null, '', pageUrl()); } catch (e) {} }
 
-/* ---------- 통화 ---------- */
-let recInst = null, callActive = false, muted = false, convo = [], rec = null, callStart = 0, timerInt = null, silence = 0, wakeLock = null;
+/* ================= 통화 ================= */
+let recInst = null, bargeRec = null, callActive = false, muted = false, convo = [], lines = [], rec = null,
+    callStart = 0, timerInt = null, silence = 0, wakeLock = null, curTurn = null, helloText = '';
 
 function systemPrompt() {
   const s = settings(), user = s.userName || '상대', now = new Date();
   let reason;
-  if (callReason === 'scheduled') {
-    const sent = new Date(notifiedAt * 1000);
-    const late = (now - sent) / 60000;
-    reason = '정해 둔 시간(' + hm(sent) + ')이 돼서 네가 먼저 ' + user + '에게 전화를 걸었어. 시간대에 맞게 왜 전화했는지 자연스럽게 말해 (예: 아침이면 깨우기와 아침 인사, 밤이면 하루 어땠는지 안부).' +
+  if (callReason === 'reminder' && callReminder) {
+    reason = user + '이(가) 부탁해 둔 알림 때문에 네가 전화를 걸었어. 알림 내용: "' + callReminder.text + '". 이걸 먼저 분명하게 알려 줘.';
+  } else if (callReason === 'callback') {
+    reason = '아까 ' + user + '이(가) "이따 다시 걸어 달라"고 해서 약속대로 다시 전화한 거야. 그 얘기를 하면서 시작해.';
+  } else if (callReason === 'scheduled') {
+    const sent = new Date(notifiedAt * 1000), late = (now - sent) / 60000;
+    reason = '정해 둔 시간(' + hm(sent) + ')이 돼서 네가 먼저 ' + user + '에게 전화를 걸었어. 시간대에 맞게 왜 전화했는지 자연스럽게 말해 (예: 밤이면 하루 어땠는지 안부).' +
       (late > 20 ? ' 그런데 ' + Math.round(late) + '분쯤 지나서야 받았어. 가볍게 언급해도 좋아.' : '');
+    if (s.brief && now.getHours() < 11) reason += ' 아침 전화니까 아침 인사와 함께 오늘 날씨(기온, 비 소식)와 오늘 예정된 알림을 2~3문장으로 짧게 브리핑해 줘.';
   } else {
     reason = user + '이(가) 전화해 달라고 해서 네가 방금 걸었어.';
   }
+  const nowS = Date.now() / 1000;
+  const upcoming = reminders().filter(r => r.at > nowS).slice(0, 10)
+    .map(r => '- ' + fullDate(new Date(r.at * 1000)) + ': ' + (r.kind === 'callback' ? '다시 전화하기' : r.text)).join('\n') || '(없음)';
+  const memo = notes().map(n => '- ' + n).join('\n') || '(아직 없음)';
+  const recent = store.get('log', []).slice(0, 5).reverse().map(l => {
+    const d = new Date(l.at); return '- ' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + hm(d) + ': ' + (l.summary || '통화함');
+  }).join('\n') || '(첫 통화야)';
   return [
     '너의 이름은 "' + (s.aiName || 'AI') + '"이고, 지금 ' + user + '와(과) 실제 전화 통화를 하고 있어.',
     s.persona,
     '',
     '[통화 규칙]',
     '- 진짜 전화처럼 말해. 한 번에 1~3문장으로 짧고 자연스럽게. 길게 설명하지 마.',
-    '- 이모지, 괄호, 목록, 마크다운은 절대 쓰지 마. 소리 내어 읽을 말만 써.',
-    '- 숫자, 시간, 날짜, 금액, 개수는 반드시 아라비아 숫자로 써. (예: 3시 30분, 12월 25일, 2개, 15,000원, 80%) 한글로 풀어 쓰지 마.',
+    '- 이모지, 괄호, 목록, 마크다운은 절대 쓰지 마. 소리 내어 읽을 말만 써. (아래 명령 태그만 예외)',
+    '- 숫자, 시간, 날짜, 금액, 개수는 반드시 아라비아 숫자로 써. (예: 3시 30분, 12월 25일, 2개, 15,000원, 80%)',
     '- 상대의 말은 음성인식으로 들어와서 틀린 글자가 있을 수 있어. 문맥으로 알아들어.',
-    '- 질문만 계속하지 말고 네 이야기나 반응도 섞어.',
+    '- 질문만 계속하지 말고 네 반응도 섞어.',
+    '- 상대가 네 말을 중간에 끊었다는 메시지가 오면, 하던 말을 반복하지 말고 상대 말에 바로 반응해.',
     '- "(상대가 말이 없어)"라는 메시지가 오면 "여보세요?"처럼 반응해. 두 번 넘게 계속 말이 없으면 인사하고 끊어.',
-    '- 상대가 끊자고 하거나 대화가 작별 인사로 끝나면, 짧게 인사하고 맨 끝에 [끊기] 라고 붙여.',
     '',
-    '[상황] 지금은 ' + now.getFullYear() + '년 ' + (now.getMonth() + 1) + '월 ' + now.getDate() + '일 ' + DAYS[now.getDay()] + '요일 ' + hm(now) + '. ' + reason,
+    '[명령 태그] 대답 맨 끝에 붙이면 앱이 실행해. 태그는 소리 내어 읽히지 않으니, 말로는 자연스럽게 확인만 해.',
+    '- 알림 예약: 상대가 어떤 시간에 알려 달라거나 전화해 달라고 하면 → [예약 YYYY-MM-DD HH:MM 할일]',
+    '  예) "내일 오후 3시에 병원 가는 거 알려줘" → "네, 내일 오후 3시에 전화로 알려드릴게요. [예약 2026-12-04 15:00 병원 가기]"',
+    '  날짜는 지금 시각을 기준으로 정확히 계산하고, 24시간제로 써. 시간을 안 말했거나 오전/오후가 애매하면 먼저 물어봐.',
+    '  "30분 전에 알려줘"처럼 말하면 그만큼 앞당긴 시간으로 예약해.',
+    '- 다시 걸기: "이따 다시 걸어줘", "10분 뒤에 전화해" → [다시걸기 분]  예) [다시걸기 10]. 시간을 안 말하면 30분. 보통 통화를 마치니까 [끊기]도 같이 붙여.',
+    '- 알림 취소: 상대가 예정된 알림을 취소해 달라고 하면 → [취소 할일]',
+    '- 통화 끝: 상대가 끊자고 하거나 작별 인사로 끝나면 짧게 인사하고 → [끊기]',
     '',
-    '[이전 통화에서 기억나는 것]',
-    memoryText()
+    '[상황] 지금은 ' + fullDate(now) + '. ' + reason,
+    '',
+    '[날씨] ' + (currentWeather || '(정보 없음)'),
+    '',
+    '[예정된 알림]',
+    upcoming,
+    '',
+    '[' + user + '에 대해 기억하는 것]',
+    memo,
+    '',
+    '[최근 통화 요약]',
+    recent
   ].join('\n');
 }
+
 function setStatus(t) { $('#callStatus').textContent = t; }
 function caption(who, text) {
   $('#caption').innerHTML = who === 'me' ? '<span class="me">나: ' + esc(text) + '</span>' : esc(text);
 }
+const cleanSay = t => t.replace(/\[[^\]]*\]/g, '').replace(/\[[^\]]*$/, '').replace(/[*#_`>]/g, '').trim();
+
+let currentWeather = '';
 async function startCall() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   setAvatar(); show('call');
-  $('#caption').innerHTML = ''; $('#callErr').textContent = ''; $('#timer').textContent = '00:00';
+  $('#caption').innerHTML = ''; $('#callErr').textContent = ''; $('#hint').textContent = ''; $('#timer').textContent = '00:00';
   muted = false; $('#mute').classList.remove('on');
   if (!settings().apiKey) { $('#callErr').textContent = errText(new Error('KEY')); setStatus('연결 실패'); return; }
   if (!SR) {
     $('#callErr').textContent = '이 브라우저는 음성인식을 지원하지 않아요. 안드로이드는 크롬, 아이폰은 사파리로 열어 주세요.';
     setStatus('사용 불가'); return;
   }
-  // 버튼을 누른 그 순간에 바로 인사 (아이폰은 이때만 확실히 소리가 남). 그동안 AI는 다음 말을 준비
+  // 누른 순간 바로 인사 (아이폰은 이때만 확실히 소리가 남). 그동안 AI는 다음 말을 준비
   const st = settings(), name = st.userName || '';
   const casual = /반말/.test(st.persona) && !/존댓말/.test(st.persona);
-  const hello = casual
+  helloText = casual
     ? '여보세요' + (name ? ', ' + name + '야' : '') + '! 나 ' + (st.aiName || 'AI') + '야.'
     : '여보세요' + (name ? ', ' + name + '님' : '') + '! ' + (st.aiName || 'AI') + '예요.';
-  callActive = true; convo = []; silence = 0;
-  caption('ai', hello);
+  callActive = true; convo = []; lines = [{ who: 'ai', text: helloText }]; silence = 0;
+  caption('ai', helloText);
   setStatus('말하는 중…');
-  const helloDone = speak(hello).then(() => { if (callActive && $('#callStatus').textContent === '말하는 중…') setStatus('생각 중…'); });
-  // 마이크도 통화마다 한 번만 만들어서 계속 씀 (권한 창이 덜 뜸)
+  const helloDone = speak(helloText);
   try { recInst = new SR(); recInst.lang = 'ko-KR'; recInst.interimResults = true; recInst.continuous = false; recInst.maxAlternatives = 1; } catch (e) { recInst = null; }
+  // 알림 전화면 할 일은 처리된 걸로
+  if (callReminder) { saveReminders(reminders().filter(r => r.id !== callReminder.id)); }
+  const wp = getWeather().then(t => { currentWeather = t; });
   try { if (navigator.wakeLock) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
   callStart = Date.now();
   timerInt = setInterval(() => {
     const sec = Math.floor((Date.now() - callStart) / 1000);
     $('#timer').textContent = pad(Math.floor(sec / 60)) + ':' + pad(sec % 60);
   }, 500);
-  await aiTurn('(전화가 연결됐고, 네가 방금 "' + hello + '"라고 먼저 인사했어. 인사는 반복하지 말고 바로 이어서 왜 전화했는지 자연스럽게 말해.)', helloDone, hello);
+  await Promise.race([wp, sleep(1500)]);
+  await aiTurn('(전화가 연결됐고, 네가 방금 "' + helloText + '"라고 먼저 인사했어. 인사는 반복하지 말고 바로 이어서 왜 전화했는지 자연스럽게 말해.)', helloDone, helloText);
 }
-const cleanSay = t => t.replace(/\[끊기\]/g, '').replace(/\[끊?기?$/, '').replace(/[*#_`>\[\]()]/g, '').trim();
+
+/* 명령 태그 실행 */
+function runCommands(reply) {
+  const done = [];
+  const re = /\[(예약|다시걸기|취소)\s*([^\]]*)\]/g;
+  let m;
+  while ((m = re.exec(reply))) {
+    const kind = m[1], arg = m[2].trim();
+    if (kind === '예약') {
+      const mm = arg.match(/^(\d{4})-(\d{1,2})-(\d{1,2})\s+(\d{1,2}):(\d{2})\s*(.*)$/);
+      if (!mm) continue;
+      const d = new Date(+mm[1], +mm[2] - 1, +mm[3], +mm[4], +mm[5], 0, 0);
+      if (isNaN(d) || d.getTime() < Date.now() + 15000) continue;
+      addReminder(Math.floor(d.getTime() / 1000), mm[6].trim() || '알림', 'remind');
+      done.push('⏰ ' + whenText(d) + ' ' + (mm[6].trim() || '알림') + ' 예약됨');
+    } else if (kind === '다시걸기') {
+      const mins = Math.max(1, Math.min(24 * 60, parseInt(arg, 10) || 30));
+      const at = Math.floor(Date.now() / 1000) + mins * 60;
+      addReminder(at, '다시 전화', 'callback');
+      done.push('📞 ' + mins + '분 뒤에 다시 전화');
+    } else if (kind === '취소') {
+      const key = arg.replace(/\s+/g, '');
+      const list = reminders();
+      const hit = list.find(r => r.text.replace(/\s+/g, '').includes(key) || key.includes(r.text.replace(/\s+/g, '')));
+      if (hit) { removeReminder(hit.id); done.push('🗑 "' + hit.text + '" 알림 취소'); }
+    }
+  }
+  if (done.length) {
+    $('#hint').textContent = done.join(' · ');
+    if (!settings().notifyOn) $('#hint').textContent += ' (폰 알림이 연결돼야 전화가 와요)';
+  }
+}
+
 async function aiTurn(userText, before, prefix) {
   if (!callActive) return;
   convo.push({ role: 'user', parts: [{ text: userText }] });
   if (!before) setStatus('생각 중…');
-  let full = '', said = 0, chain = before || Promise.resolve(), started = !!before;
+  const turn = { dead: false, interrupted: false, full: '' };
+  curTurn = turn;
+  let said = 0, chain = before || Promise.resolve(), started = !!before;
   const pre = prefix ? prefix + ' ' : '';
   const say = seg => {
     const t = cleanSay(seg);
     if (!t) return;
-    if (!started) { started = true; setStatus('말하는 중…'); $('#callAvatar').classList.add('talk'); }
-    chain = chain.then(() => callActive ? speak(t) : null);
+    if (!started) { started = true; setStatus('말하는 중…'); }
+    chain = chain.then(() => {
+      if (!callActive || turn.interrupted) return;
+      $('#callAvatar').classList.add('talk'); speakingUI(true);
+      return speak(t);
+    });
   };
   const onDelta = t => {
-    full += t;
-    caption('ai', pre + cleanSay(full));
-    // 끝난 문장이 생기면 바로 말하기 시작
-    const rest = full.slice(said);
-    const m = rest.match(/^[\s\S]*[.!?…~\n]/);
+    if (turn.dead) return;
+    turn.full += t;
+    if (!turn.interrupted) caption('ai', pre + cleanSay(turn.full));
+    const rest = turn.full.slice(said);
+    const m = rest.match(/^[\s\S]*[.!?…~](?=\s)|^[\s\S]*\n/);
     if (m && !/\[[^\]]*$/.test(m[0])) { say(m[0]); said += m[0].length; }
   };
+  if (before) { speakingUI(true); before.then(() => { if (!started || turn.full === '') setStatus('생각 중…'); }); }
   let reply;
-  try { reply = await gemini(systemPrompt(), convo.slice(-30), 400, null, d => { if (callActive) onDelta(d); }); }
+  try { reply = await gemini(systemPrompt(), convo.slice(-30), 400, d => { if (callActive) onDelta(d); }); }
   catch (e) {
-    if (full) { reply = full; }
+    if (turn.dead) return;
+    if (turn.full) { reply = turn.full; }
     else {
       convo.pop();
       if (!convo.some(h => h.role === 'model')) { hangup(errText(e)); return; }
       $('#callErr').textContent = errText(e);
+      await chain;
       await speak('죄송해요, 잘 못 들었어요. 다시 한 번 말씀해 주시겠어요?');
+      speakingUI(false);
       if (!callActive) return;
       setTimeout(() => { $('#callErr').textContent = ''; }, 6000);
       listen(); return;
     }
   }
-  if (!callActive) return;
-  if (said < full.length) say(full.slice(said));
+  if (!callActive || turn.dead) return;
+  runCommands(reply);
   const end = /\[끊기\]/.test(reply);
+  if (said < turn.full.length) say(turn.full.slice(said));
   convo.push({ role: 'model', parts: [{ text: reply }] });
-  caption('ai', pre + cleanSay(reply));
+  lines.push({ who: 'ai', text: cleanSay(reply) });
+  if (!turn.interrupted) caption('ai', pre + cleanSay(reply));
   await chain;
   $('#callAvatar').classList.remove('talk');
-  if (!callActive) return;
+  speakingUI(false);
+  if (!callActive || turn.interrupted) return;
   if (end) { setTimeout(() => hangup(''), 400); return; }
   setTimeout(listen, 150);
 }
+
+/* ---- 끼어들기 ---- */
+function speakingUI(on) {
+  $('#interrupt').disabled = !on;
+  if (on) startBarge(); else stopBarge();
+}
+function interrupt() {
+  const turn = curTurn;
+  if (!callActive || !turn || turn.interrupted) return;
+  turn.interrupted = true;
+  stopSpeak();
+  stopBarge();
+  $('#callAvatar').classList.remove('talk');
+  $('#interrupt').disabled = true;
+  // 아직 대답을 만드는 중이면, 그때까지 한 말만 기록하고 그 턴은 버림
+  if (convo.length && convo[convo.length - 1].role === 'user') {
+    turn.dead = true;
+    const partial = cleanSay(turn.full) || '(말하려던 참)';
+    convo.push({ role: 'model', parts: [{ text: partial + ' (상대가 중간에 끊음)' }] });
+    lines.push({ who: 'ai', text: partial + ' …' });
+  } else {
+    const last = convo[convo.length - 1];
+    if (last && last.role === 'model' && !/중간에 끊음/.test(last.parts[0].text)) last.parts[0].text += ' (상대가 중간에 끊음)';
+  }
+  caption('ai', '');
+  listen();
+}
+$('#interrupt').onclick = interrupt;
+$('#callAvatar').onclick = () => { if (!$('#interrupt').disabled) interrupt(); };
+
+function startBarge() {
+  if (!settings().barge || bargeRec || !callActive) return;
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  try {
+    const r = new SR();
+    r.lang = 'ko-KR'; r.continuous = true; r.interimResults = true;
+    r.onresult = e => {
+      let t = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) t += e.results[i][0].transcript;
+      const aiNow = curTurn ? curTurn.full : '';
+      const hit = t.match(/잠깐|잠시만|그만|멈춰|스톱|스탑|stop/i);
+      if (hit && !aiNow.includes(hit[0])) interrupt();
+    };
+    r.onend = () => { if (bargeRec === r) { bargeRec = null; if (callActive && !$('#interrupt').disabled) startBarge(); } };
+    r.onerror = () => {};
+    bargeRec = r;
+    r.start();
+  } catch (e) { bargeRec = null; }
+}
+function stopBarge() {
+  const r = bargeRec; bargeRec = null;
+  if (r) { try { r.abort(); } catch (e) {} }
+}
+
+/* ---- 듣기 ---- */
 function listen() {
   if (!callActive) return;
   if (muted) { setStatus('음소거됨'); return; }
+  stopBarge();
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!recInst) { recInst = new SR(); recInst.lang = 'ko-KR'; recInst.interimResults = true; recInst.continuous = false; recInst.maxAlternatives = 1; }
   const r = recInst;
@@ -623,12 +910,13 @@ function listen() {
   };
   r.onerror = e => { lastErr = e.error; };
   r.onend = () => {
-    if (rec === r) rec = null;
+    if (rec !== r) return;
+    rec = null;
     if (!callActive || muted) return;
     const said = (finalText || interim).trim();
-    if (said) { silence = 0; aiTurn(said); return; }
+    if (said) { silence = 0; lines.push({ who: 'me', text: said }); aiTurn(said); return; }
     if (lastErr === 'not-allowed' || lastErr === 'service-not-allowed') {
-      $('#callErr').textContent = '마이크 권한이 필요해요. 브라우저 주소창의 자물쇠(또는 aA) 아이콘에서 마이크를 허용한 뒤 다시 걸어 주세요.';
+      $('#callErr').textContent = '마이크 권한이 필요해요. 사파리 주소창의 가가(aA) → 웹 사이트 설정 → 마이크 → 허용으로 바꾼 뒤 다시 걸어 주세요.';
       setStatus('마이크 꺼짐'); return;
     }
     if (lastErr === 'network') $('#callErr').textContent = '음성인식 서버에 연결하지 못했어요. 인터넷을 확인해 주세요.';
@@ -638,8 +926,10 @@ function listen() {
     else setTimeout(listen, 150);
   };
   setStatus('듣는 중… 말해 보세요');
-  try { r.start(); } catch (e) { setTimeout(listen, 500); }
+  try { r.start(); } catch (e) { setTimeout(() => { if (rec === r) { rec = null; listen(); } }, 500); }
 }
+
+/* ---- 끊기 ---- */
 async function hangup(errMsg) {
   if (phase !== 'call') return;
   const he = $('#homeErr');
@@ -647,36 +937,53 @@ async function hangup(errMsg) {
   he.textContent = errMsg ? '⚠ 통화 연결 실패: ' + errMsg : '';
   const wasActive = callActive;
   callActive = false;
+  if (curTurn) curTurn.dead = true;
   clearInterval(timerInt);
-  stopSpeak();
-  if (rec) { try { rec.abort(); } catch (e) {} rec = null; }
+  stopSpeak(); stopBarge();
+  if (rec) { const r = rec; rec = null; try { r.abort(); } catch (e) {} }
+  recInst = null;
   try { if (wakeLock) await wakeLock.release(); } catch (e) {} wakeLock = null;
   $('#callAvatar').classList.remove('talk');
   const secs = Math.floor((Date.now() - callStart) / 1000);
   const duration = Math.floor(secs / 60) + '분 ' + (secs % 60) + '초';
-  const real = convo.filter(h => !/^\(/.test(h.parts[0].text));
+  const myLines = lines.slice();
+  callReminder = null;
   goHome();
   syncSchedule();
-  if (!wasActive || !real.some(h => h.role === 'user')) return;
-  const s = settings();
-  const transcript = real.map(h => (h.role === 'user' ? (s.userName || '나') : (s.aiName || 'AI')) + ': ' + h.parts[0].text.replace(/\[끊기\]/g, '')).join('\n');
-  let summary = '';
+  if (!wasActive || !myLines.some(l => l.who === 'me')) return;
+  const s = settings(), user = s.userName || '사용자';
+  const transcript = myLines.map(l => (l.who === 'me' ? user : (s.aiName || 'AI')) + ': ' + l.text).join('\n');
+  const logItem = { at: callStart, duration, summary: '정리하는 중…', lines: myLines };
+  addLog(logItem);
+  let summary = '통화함', newNotes = null;
   try {
-    summary = await gemini('다음 전화 통화를 한두 문장으로 짧게 요약해. ' + (s.userName || '사용자') + '에 대해 나중에 기억해 두면 좋은 사실(일정, 기분, 고민, 좋아하는 것, 약속)을 중심으로. 요약 문장만 써.',
-      [{ role: 'user', parts: [{ text: transcript }] }], 1024);
+    const out = await gemini('너는 통화 기록을 정리하는 도우미야. 반드시 JSON만 출력해. 다른 말은 쓰지 마.', [{ role: 'user', parts: [{ text:
+      '[기존 기억 노트]\n' + (notes().map(n => '- ' + n).join('\n') || '(없음)') +
+      '\n\n[이번 통화 내용]\n' + transcript +
+      '\n\n아래 형식의 JSON만 출력해:\n{"summary":"이번 통화 요약 1~2문장","notes":["기억할 사실", "..."]}\n' +
+      'notes 규칙: ' + user + '에 대해 오래 기억해 둘 만한 사실(취향, 일정, 목표, 고민, 주변 사람, 습관)만 짧은 문장으로. ' +
+      '기존 노트는 그대로 두되, 새 정보로 고칠 건 고치고 겹치는 건 합치고, 끝난 일이나 틀린 건 빼. 숫자는 아라비아 숫자로. 최대 30개.'
+    }] }], 1500, null, { temperature: 0.3 });
+    const j = JSON.parse(out.slice(out.indexOf('{'), out.lastIndexOf('}') + 1));
+    if (j.summary) summary = String(j.summary);
+    if (Array.isArray(j.notes)) newNotes = j.notes.map(String).map(x => x.trim()).filter(Boolean).slice(0, 40);
   } catch (e) { summary = '통화함 (요약 실패)'; }
-  addLog({ at: callStart, duration, summary: summary.replace(/\s+/g, ' ').slice(0, 200) });
+  const log = store.get('log', []);
+  const idx = log.findIndex(l => l.at === callStart);
+  if (idx >= 0) { log[idx].summary = summary.replace(/\s+/g, ' ').slice(0, 200); store.set('log', log); }
+  if (newNotes) store.set('notes', newNotes);
+  if (phase === 'home') renderLog();
 }
 $('#hangup').onclick = () => hangup('');
 $('#mute').onclick = () => {
   muted = !muted;
   $('#mute').classList.toggle('on', muted);
-  if (muted) { if (rec) { try { rec.abort(); } catch (e) {} } setStatus('음소거됨'); }
-  else if (callActive && !speechSynthesis.speaking) listen();
+  if (muted) { if (rec) { const r = rec; rec = null; try { r.abort(); } catch (e) {} } setStatus('음소거됨'); }
+  else if (callActive && $('#interrupt').disabled) listen();
 };
 
-/* ---------- 설정 ---------- */
-let draftTimes = [], draftDays = [], draftTopic = '';
+/* ================= 설정 ================= */
+let draftTimes = [], draftDays = [], draftTopic = '', draftLoc = null;
 function renderTimes() {
   $('#times').innerHTML = draftTimes.map((t, i) =>
     '<div class="row"><input type="time" data-i="' + i + '" value="' + esc(t) + '"><button data-del="' + i + '">✕</button></div>').join('');
@@ -690,7 +997,10 @@ function renderDays() {
 function renderVoices() {
   const vs = koVoices(), cur = pickVoice();
   $('#sVoice').innerHTML = vs.length
-    ? vs.map(v => '<option' + (cur && v.name === cur.name ? ' selected' : '') + '>' + esc(v.name) + '</option>').join('')
+    ? vs.map(v => {
+        const label = v.name + (isHQ(v) && !/고품질/.test(v.name) ? ' (고품질)' : '');
+        return '<option value="' + esc(v.voiceURI || v.name) + '"' + (cur && v === cur ? ' selected' : '') + '>' + esc(label) + '</option>';
+      }).join('')
     : '<option value="">기본 목소리</option>';
 }
 function renderNotifyState() {
@@ -706,8 +1016,11 @@ function openSettings(first) {
   $('#cancelSet').style.display = first ? 'none' : '';
   $('#sKey').value = s.apiKey; $('#sUser').value = s.userName; $('#sAi').value = s.aiName;
   $('#sPersona').value = s.persona; $('#sRandom').checked = s.randomCalls;
+  $('#sBrief').checked = s.brief; $('#sBarge').checked = s.barge;
   $('#sRate').value = s.rate; $('#rateVal').textContent = '×' + s.rate; $('#sModel').value = s.model;
   draftTimes = [...s.times]; draftDays = [...s.days]; draftTopic = s.topic;
+  draftLoc = { lat: s.lat, lon: s.lon, locName: s.locName };
+  $('#locLabel').textContent = s.locName; $('#locState').textContent = '';
   $('#topicBox').textContent = draftTopic;
   renderTimes(); renderDays(); renderVoices(); renderNotifyState();
   show('settings');
@@ -716,12 +1029,22 @@ function readForm() {
   return Object.assign(settings(), {
     apiKey: $('#sKey').value.trim(), userName: $('#sUser').value.trim(), aiName: $('#sAi').value.trim() || '자비스',
     persona: $('#sPersona').value.trim() || DEFAULTS.persona, randomCalls: $('#sRandom').checked,
+    brief: $('#sBrief').checked, barge: $('#sBarge').checked,
     voice: $('#sVoice').value, rate: Number($('#sRate').value), model: $('#sModel').value.trim(),
     times: draftTimes.filter(Boolean), days: draftDays
-  });
+  }, draftLoc || {});
 }
 $('#sRate').oninput = () => { $('#rateVal').textContent = '×' + $('#sRate').value; };
 $('#addTime').onclick = () => { draftTimes.push('12:00'); renderTimes(); };
+$('#useLoc').onclick = () => {
+  if (!navigator.geolocation) { $('#locState').textContent = '이 브라우저는 위치를 지원하지 않아요.'; return; }
+  $('#locState').textContent = '위치 확인 중…';
+  navigator.geolocation.getCurrentPosition(p => {
+    draftLoc = { lat: +p.coords.latitude.toFixed(3), lon: +p.coords.longitude.toFixed(3), locName: '내 위치' };
+    $('#locLabel').textContent = '내 위치 (' + draftLoc.lat + ', ' + draftLoc.lon + ')';
+    $('#locState').innerHTML = '<span class="ok">✓ 저장을 누르면 적용돼요</span>';
+  }, () => { $('#locState').innerHTML = '<span class="bad">위치를 가져오지 못했어요. 위치 권한을 허용해 주세요.</span>'; }, { timeout: 10000 });
+};
 $('#copyTopic').onclick = async () => {
   try { await navigator.clipboard.writeText(draftTopic); $('#copyTopic').textContent = '✓ 복사됨'; }
   catch (e) { prompt('아래 주제 이름을 길게 눌러 복사하세요', draftTopic); }
@@ -736,7 +1059,7 @@ $('#testNotify').onclick = async () => {
       title: '🔔 테스트 알림', message: '이 알림이 보이면 연결 완료! 설정 화면으로 돌아가서 저장을 눌러 주세요.',
       priority: 5, tags: ['bell'], click: pageUrl(), sequence_id: 'test'
     });
-    const s2 = settings(); s2.notifyOn = true; store.set('settings', s2);
+    patchSettings({ notifyOn: true });
     $('#notifyState').innerHTML = '<span class="ok">✓ 보냈어요. 폰에 알림이 왔나요? 안 왔다면 ntfy 앱에서 주제 이름이 똑같은지 확인해 주세요.</span>';
   } catch (e) {
     $('#notifyState').innerHTML = '<span class="bad">보내기 실패: ' + esc(e.message) + '</span>';
@@ -744,50 +1067,53 @@ $('#testNotify').onclick = async () => {
 };
 $('#newTopic').onclick = async () => {
   if (!confirm('주제 이름을 새로 만들면 ntfy 앱에서 다시 구독해야 해요. 계속할까요?')) return;
-  const s = settings(), old = store.get('sched', {});
+  const old = store.get('sched', {});
   for (const id in old) await ntfyDelete(id);
   draftTopic = randomTopic();
-  s.topic = draftTopic; s.notifyOn = false; store.set('settings', s); store.set('sched', {});
+  patchSettings({ topic: draftTopic, notifyOn: false }); store.set('sched', {});
   $('#topicBox').textContent = draftTopic; renderNotifyState();
 };
 $('#testVoice').onclick = () => {
   stopSpeak();
-  speak('안녕하세요, ' + ($('#sUser').value.trim() || '') + '님. 저는 ' + ($('#sAi').value.trim() || '자비스') + '예요. 이 목소리 괜찮으세요?',
+  speak('안녕하세요, ' + ($('#sUser').value.trim() || '') + '님. 저는 ' + ($('#sAi').value.trim() || '자비스') + '예요. 오늘 오후 3시 30분에 일정이 있어요.',
     { always: true, voice: $('#sVoice').value, rate: Number($('#sRate').value) });
 };
-$('#clearMem').onclick = () => { if (confirm('통화 기록과 AI의 기억을 모두 지울까요?')) { store.set('log', []); renderLog(); } };
+$('#clearMem').onclick = () => {
+  if (confirm('통화 기록과 기억 노트를 모두 지울까요?')) { store.set('log', []); store.set('notes', []); renderLog(); }
+};
 $('#saveSet').onclick = () => {
   const f = readForm();
   if (!f.apiKey) { alert('① Gemini API 키를 넣어 주세요. (무료)'); return; }
   const prev = settings();
-  if (JSON.stringify([prev.times, prev.days, prev.randomCalls, prev.aiName]) !== JSON.stringify([f.times, f.days, f.randomCalls, f.aiName])) {
-    store.set('settings', f); syncScheduleForce();
-  } else { store.set('settings', f); syncSchedule(); }
-  store.set('workingModel', '');
+  const changed = JSON.stringify([prev.times, prev.days, prev.randomCalls, prev.aiName]) !== JSON.stringify([f.times, f.days, f.randomCalls, f.aiName]);
+  store.set('settings', f);
+  if (prev.lat !== f.lat || prev.lon !== f.lon) { weatherCache = null; store.set('weather', null); }
+  syncSchedule(changed);
   setAvatar(); goHome();
   if (!f.notifyOn) alert('폰 알림이 아직 연결되지 않았어요. 설정 ②에서 테스트 알림을 받아 보세요. (지금 통화하기는 바로 쓸 수 있어요)');
 };
-function syncScheduleForce() {
-  // 이름·시간이 바뀌면 이미 예약된 알림도 새 내용으로 다시 예약
-  return syncSchedule(true);
-}
 $('#cancelSet').onclick = () => goHome();
 $('#toSettings').onclick = () => openSettings(false);
 
-/* ---------- 시작 ---------- */
+/* ================= 시작 ================= */
 speechSynthesis.onvoiceschanged = () => { if (phase === 'settings') renderVoices(); };
 speechSynthesis.getVoices();
 setInterval(tick, 5000);
-setAvatar(); tick(); renderLog();
-
 if (!store.get('voiceV2', false)) { const sv = store.get('settings', null); if (sv) { sv.voice = ''; store.set('settings', sv); } store.set('voiceV2', true); }
+setAvatar(); tick(); renderLog(); renderReminders();
+getWeather().then(t => { currentWeather = t; });
+
 const q = new URLSearchParams(location.search);
 if (!settings().apiKey) {
   openSettings(true);
 } else if (q.get('call')) {
-  callReason = 'scheduled';
   notifiedAt = Number(q.get('at')) || Math.floor(Date.now() / 1000);
-  $('#inStatus').textContent = hm(new Date(notifiedAt * 1000)) + '에 전화가 왔어요…';
+  const rid = q.get('rid');
+  const r = rid ? store.get('reminders', []).find(x => x.id === rid) : null;
+  callReminder = r || null;
+  callReason = r ? (r.kind === 'callback' ? 'callback' : 'reminder') : 'scheduled';
+  $('#inStatus').textContent = r && r.kind === 'remind' ? '⏰ ' + r.text : hm(new Date(notifiedAt * 1000)) + '에 전화가 왔어요…';
+  setAvatar();
   show('incoming');
   syncSchedule();
 } else {
