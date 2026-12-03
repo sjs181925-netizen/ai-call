@@ -315,7 +315,10 @@ function renderSched() {
 function koVoices() { return speechSynthesis.getVoices().filter(v => /^ko/i.test(v.lang)); }
 function pickVoice(name) {
   const vs = koVoices(), s = settings();
-  return vs.find(v => v.name === (name || s.voice)) || vs.find(v => /natural|enhanced|premium/i.test(v.name)) ||
+  const hq = v => /enhanced|premium|고품질|향상|natural/i.test(v.name + ' ' + (v.voiceURI || ''));
+  const minsu = v => /민수|minsu/i.test(v.name + ' ' + (v.voiceURI || ''));
+  return vs.find(v => v.name === (name || s.voice)) ||
+         vs.find(v => minsu(v) && hq(v)) || vs.find(minsu) || vs.find(hq) ||
          vs.find(v => /online|google/i.test(v.name)) || vs[0] || null;
 }
 let speakToken = 0;
@@ -509,7 +512,8 @@ function systemPrompt() {
     '',
     '[통화 규칙]',
     '- 진짜 전화처럼 말해. 한 번에 1~3문장으로 짧고 자연스럽게. 길게 설명하지 마.',
-    '- 이모지, 특수기호, 괄호, 목록, 마크다운은 절대 쓰지 마. 소리 내어 읽을 말만 써.',
+    '- 이모지, 괄호, 목록, 마크다운은 절대 쓰지 마. 소리 내어 읽을 말만 써.',
+    '- 숫자, 시간, 날짜, 금액, 개수는 반드시 아라비아 숫자로 써. (예: 3시 30분, 12월 25일, 2개, 15,000원, 80%) 한글로 풀어 쓰지 마.',
     '- 상대의 말은 음성인식으로 들어와서 틀린 글자가 있을 수 있어. 문맥으로 알아들어.',
     '- 질문만 계속하지 말고 네 이야기나 반응도 섞어.',
     '- "(상대가 말이 없어)"라는 메시지가 오면 "여보세요?"처럼 반응해. 두 번 넘게 계속 말이 없으면 인사하고 끊어.',
@@ -577,7 +581,7 @@ async function aiTurn(userText, before, prefix) {
     if (m && !/\[[^\]]*$/.test(m[0])) { say(m[0]); said += m[0].length; }
   };
   let reply;
-  try { reply = await gemini(systemPrompt(), convo.slice(-30), 400, m => { if (!started) setStatus('생각 중… (' + m + ')'); }, d => { if (callActive) onDelta(d); }); }
+  try { reply = await gemini(systemPrompt(), convo.slice(-30), 400, null, d => { if (callActive) onDelta(d); }); }
   catch (e) {
     if (full) { reply = full; }
     else {
@@ -776,6 +780,7 @@ speechSynthesis.getVoices();
 setInterval(tick, 5000);
 setAvatar(); tick(); renderLog();
 
+if (!store.get('voiceV2', false)) { const sv = store.get('settings', null); if (sv) { sv.voice = ''; store.set('settings', sv); } store.set('voiceV2', true); }
 const q = new URLSearchParams(location.search);
 if (!settings().apiKey) {
   openSettings(true);
