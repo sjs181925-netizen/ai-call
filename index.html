@@ -172,7 +172,6 @@
     <div class="err" id="callErr"></div>
     <div class="callbtns">
       <div><button class="round m" id="mute">🎙</button><div class="lbl">음소거</div></div>
-      <div><button class="round m" id="interrupt" disabled>✋</button><div class="lbl">끼어들기</div></div>
       <div><button class="round r" id="hangup">📞</button><div class="lbl">끊기</div></div>
     </div>
   </section>
@@ -232,7 +231,7 @@
     <label class="f">말 속도 <span id="rateVal"></span></label>
     <input id="sRate" type="range" min="0.7" max="1.5" step="0.05">
     <button id="testVoice" style="margin-top:10px;width:100%">🔊 목소리 들어보기</button>
-    <label class="switch"><input type="checkbox" id="sBarge"> 자비스가 말하는 중에 "잠깐"이라고 하면 멈추기<br>(이어폰 쓸 때 추천. 스피커로 쓰면 잘 안 될 수 있어요. ✋ 버튼은 항상 돼요)</label>
+    <p class="small" style="margin-top:10px">자비스가 말하는 중에 "잠깐", "그만", "잠시만"이라고 하면 바로 멈추고 들어요.</p>
 
     <h2>고급</h2>
     <label class="f">모델 이름 (비워 두면 자동)</label>
@@ -449,31 +448,36 @@ function pickVoice(name) {
 function splitSentences(text) {
   return text.replace(/([.!?…~]+)\s+/g, '$1\u0001').split(/\u0001|\n+/).map(p => p.trim()).filter(Boolean);
 }
-let speakToken = 0;
-function speak(text, opts) {
+// 문장을 기기 음성 대기열에 바로 넣음 → 앞 문장이 끝나기 전에 다음 문장이 대기 중이라 중간에 소리가 끊기지 않음
+const tts = { gen: 0, pending: 0, waiters: [], idleTicks: 0 };
+function ttsDone() { if (tts.pending <= 0) { tts.pending = 0; const w = tts.waiters; tts.waiters = []; w.forEach(f => f()); } }
+function enqueueSpeak(text, opts) {
   opts = opts || {};
-  const my = ++speakToken;
-  return new Promise(resolve => {
-    const parts = splitSentences(text);
-    let i = 0;
-    const next = () => {
-      if (my !== speakToken || (!callActive && !opts.always) || i >= parts.length) return resolve();
-      const u = new SpeechSynthesisUtterance(parts[i++]);
-      u.lang = 'ko-KR';
-      const v = pickVoice(opts.voice); if (v) u.voice = v;
-      u.rate = Number(opts.rate || settings().rate) || 1;
-      u.volume = 1;
-      let done = false;
-      const fin = () => { if (done) return; done = true; clearTimeout(safety); next(); };
-      try { if (speechSynthesis.paused) speechSynthesis.resume(); } catch (e) {}
-      const safety = setTimeout(fin, 3000 + u.text.length * 280);
-      u.onend = fin; u.onerror = fin;
-      speechSynthesis.speak(u);
-    };
-    next();
-  });
+  const gen = tts.gen;
+  for (const part of splitSentences(text)) {
+    const u = new SpeechSynthesisUtterance(part);
+    u.lang = 'ko-KR';
+    const v = pickVoice(opts.voice); if (v) u.voice = v;
+    u.rate = Number(opts.rate || settings().rate) || 1;
+    u.volume = 1;
+    let fired = false;
+    const fin = () => { if (fired || gen !== tts.gen) return; fired = true; tts.pending--; ttsDone(); };
+    u.onend = fin; u.onerror = fin;
+    tts.pending++;
+    try { if (speechSynthesis.paused) speechSynthesis.resume(); } catch (e) {}
+    speechSynthesis.speak(u);
+  }
 }
-function stopSpeak() { speakToken++; try { speechSynthesis.cancel(); } catch (e) {} }
+function ttsIdle() { return tts.pending <= 0 ? Promise.resolve() : new Promise(r => tts.waiters.push(r)); }
+function ttsBusy() { return tts.pending > 0; }
+// 아이폰에서 끝 신호가 안 올 때를 대비한 감시
+setInterval(() => {
+  if (tts.pending > 0 && !speechSynthesis.speaking && !speechSynthesis.pending) {
+    if (++tts.idleTicks >= 3) { tts.idleTicks = 0; tts.pending = 0; ttsDone(); }
+  } else tts.idleTicks = 0;
+}, 400);
+function speak(text, opts) { enqueueSpeak(text, opts); return ttsIdle(); }
+function stopSpeak() { tts.gen++; tts.pending = 0; try { speechSynthesis.cancel(); } catch (e) {} ttsDone(); }
 
 /* ================= Gemini (스트리밍) ================= */
 const MODEL_CANDIDATES = ['gemini-flash-lite-latest', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite',
@@ -688,7 +692,7 @@ function systemPrompt() {
     '  "30분 전에 알려줘"처럼 말하면 그만큼 앞당긴 시간으로 예약해.',
     '- 다시 걸기: "이따 다시 걸어줘", "10분 뒤에 전화해" → [다시걸기 분]  예) [다시걸기 10]. 시간을 안 말하면 30분. 보통 통화를 마치니까 [끊기]도 같이 붙여.',
     '- 알림 취소: 상대가 예정된 알림을 취소해 달라고 하면 → [취소 할일]',
-    '- 통화 끝: 상대가 끊자고 하거나 작별 인사로 끝나면 짧게 인사하고 → [끊기]',
+    '- 통화 끝: 상대가 "알았어", "내일 보자", "이따 보자", "전화 끊어", "잘 자"처럼 마무리하는 말을 하면 길게 붙잡지 말고 짧게 인사하고 → [끊기]',
     '',
     '[상황] 지금은 ' + fullDate(now) + '. ' + reason,
     '',
@@ -778,23 +782,23 @@ function runCommands(reply) {
   }
 }
 
-async function aiTurn(userText, before, prefix) {
+const BYE_RE = /(전화\s*)?끊(어|을게|을께|자|겠|어요|을래|으세요|습니다)(?!진)|(내일|이따|나중에|다음에|담에)\s*(봐|보자|봬|뵈|뵐게|얘기|이야기|통화)|잘\s*(자|있어|지내)|좋은\s*밤|안녕히|들어가(세요|요|볼게)|바이\s*바이|빠이|^\s*(바이|안녕)\s*$|그만\s*(하자|할게|끊)|수고(하세요|해)|굿\s*나잇/;
+async function aiTurn(userText, before, prefix, forceEnd) {
   if (!callActive) return;
   convo.push({ role: 'user', parts: [{ text: userText }] });
-  if (!before) setStatus('생각 중…');
+  setStatus(before ? '말하는 중…' : '생각 중…');
   const turn = { dead: false, interrupted: false, full: '' };
   curTurn = turn;
-  let said = 0, chain = before || Promise.resolve(), started = !!before;
+  let said = 0, started = !!before;
   const pre = prefix ? prefix + ' ' : '';
   const say = seg => {
     const t = cleanSay(seg);
-    if (!t) return;
-    if (!started) { started = true; setStatus('말하는 중…'); }
-    chain = chain.then(() => {
-      if (!callActive || turn.interrupted) return;
-      $('#callAvatar').classList.add('talk'); speakingUI(true);
-      return speak(t);
-    });
+    if (!t || !callActive || turn.interrupted) return;
+    if (!started) started = true;
+    setStatus('말하는 중…');
+    $('#callAvatar').classList.add('talk');
+    enqueueSpeak(t);
+    startBarge();
   };
   const onDelta = t => {
     if (turn.dead) return;
@@ -804,7 +808,7 @@ async function aiTurn(userText, before, prefix) {
     const m = rest.match(/^[\s\S]*[.!?…~](?=\s)|^[\s\S]*\n/);
     if (m && !/\[[^\]]*$/.test(m[0])) { say(m[0]); said += m[0].length; }
   };
-  if (before) { speakingUI(true); before.then(() => { if (!started || turn.full === '') setStatus('생각 중…'); }); }
+  if (before) { startBarge(); ttsIdle().then(() => { if (callActive && !turn.full && curTurn === turn) setStatus('생각 중…'); }); }
   let reply;
   try { reply = await gemini(systemPrompt(), convo.slice(-30), 400, d => { if (callActive) onDelta(d); }); }
   catch (e) {
@@ -814,34 +818,32 @@ async function aiTurn(userText, before, prefix) {
       convo.pop();
       if (!convo.some(h => h.role === 'model')) { hangup(errText(e)); return; }
       $('#callErr').textContent = errText(e);
-      await chain;
+      await ttsIdle();
+      if (!callActive || turn.interrupted) return;
+      if (forceEnd) { enqueueSpeak('네, 들어가세요!'); await ttsIdle(); hangup(''); return; }
       await speak('죄송해요, 잘 못 들었어요. 다시 한 번 말씀해 주시겠어요?');
-      speakingUI(false);
-      if (!callActive) return;
+      stopBarge();
+      if (!callActive || turn.interrupted) return;
       setTimeout(() => { $('#callErr').textContent = ''; }, 6000);
       listen(); return;
     }
   }
   if (!callActive || turn.dead) return;
   runCommands(reply);
-  const end = /\[끊기\]/.test(reply);
+  const end = forceEnd || /\[끊기\]/.test(reply);
   if (said < turn.full.length) say(turn.full.slice(said));
   convo.push({ role: 'model', parts: [{ text: reply }] });
   lines.push({ who: 'ai', text: cleanSay(reply) });
   if (!turn.interrupted) caption('ai', pre + cleanSay(reply));
-  await chain;
+  await ttsIdle();
   $('#callAvatar').classList.remove('talk');
-  speakingUI(false);
+  stopBarge();
   if (!callActive || turn.interrupted) return;
-  if (end) { setTimeout(() => hangup(''), 400); return; }
+  if (end) { setTimeout(() => hangup(''), 300); return; }
   setTimeout(listen, 150);
 }
 
-/* ---- 끼어들기 ---- */
-function speakingUI(on) {
-  $('#interrupt').disabled = !on;
-  if (on) startBarge(); else stopBarge();
-}
+/* ---- 끼어들기 (음성: "잠깐", "그만", "잠시만") ---- */
 function interrupt() {
   const turn = curTurn;
   if (!callActive || !turn || turn.interrupted) return;
@@ -849,8 +851,6 @@ function interrupt() {
   stopSpeak();
   stopBarge();
   $('#callAvatar').classList.remove('talk');
-  $('#interrupt').disabled = true;
-  // 아직 대답을 만드는 중이면, 그때까지 한 말만 기록하고 그 턴은 버림
   if (convo.length && convo[convo.length - 1].role === 'user') {
     turn.dead = true;
     const partial = cleanSay(turn.full) || '(말하려던 참)';
@@ -863,11 +863,9 @@ function interrupt() {
   caption('ai', '');
   listen();
 }
-$('#interrupt').onclick = interrupt;
-$('#callAvatar').onclick = () => { if (!$('#interrupt').disabled) interrupt(); };
-
+const STOP_RE = /잠깐|잠시만|그만|멈춰|스톱|스탑|stop|조용/i;
 function startBarge() {
-  if (!settings().barge || bargeRec || !callActive) return;
+  if (bargeRec || !callActive || muted) return;
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   try {
     const r = new SR();
@@ -875,11 +873,11 @@ function startBarge() {
     r.onresult = e => {
       let t = '';
       for (let i = e.resultIndex; i < e.results.length; i++) t += e.results[i][0].transcript;
-      const aiNow = curTurn ? curTurn.full : '';
-      const hit = t.match(/잠깐|잠시만|그만|멈춰|스톱|스탑|stop/i);
+      const aiNow = (curTurn ? curTurn.full : '') + ' ' + helloText;
+      const hit = t.match(STOP_RE);
       if (hit && !aiNow.includes(hit[0])) interrupt();
     };
-    r.onend = () => { if (bargeRec === r) { bargeRec = null; if (callActive && !$('#interrupt').disabled) startBarge(); } };
+    r.onend = () => { if (bargeRec === r) { bargeRec = null; if (callActive && ttsBusy()) setTimeout(startBarge, 200); } };
     r.onerror = () => {};
     bargeRec = r;
     r.start();
@@ -914,7 +912,12 @@ function listen() {
     rec = null;
     if (!callActive || muted) return;
     const said = (finalText || interim).trim();
-    if (said) { silence = 0; lines.push({ who: 'me', text: said }); aiTurn(said); return; }
+    if (said) {
+      silence = 0; lines.push({ who: 'me', text: said });
+      if (BYE_RE.test(said)) aiTurn(said + '\n(상대가 통화를 끝내려고 해. 부탁받은 게 있으면 처리하고, 아주 짧게 작별 인사만 해.)', null, null, true);
+      else aiTurn(said);
+      return;
+    }
     if (lastErr === 'not-allowed' || lastErr === 'service-not-allowed') {
       $('#callErr').textContent = '마이크 권한이 필요해요. 사파리 주소창의 가가(aA) → 웹 사이트 설정 → 마이크 → 허용으로 바꾼 뒤 다시 걸어 주세요.';
       setStatus('마이크 꺼짐'); return;
@@ -979,7 +982,7 @@ $('#mute').onclick = () => {
   muted = !muted;
   $('#mute').classList.toggle('on', muted);
   if (muted) { if (rec) { const r = rec; rec = null; try { r.abort(); } catch (e) {} } setStatus('음소거됨'); }
-  else if (callActive && $('#interrupt').disabled) listen();
+  else if (callActive && !ttsBusy()) listen();
 };
 
 /* ================= 설정 ================= */
@@ -1016,7 +1019,7 @@ function openSettings(first) {
   $('#cancelSet').style.display = first ? 'none' : '';
   $('#sKey').value = s.apiKey; $('#sUser').value = s.userName; $('#sAi').value = s.aiName;
   $('#sPersona').value = s.persona; $('#sRandom').checked = s.randomCalls;
-  $('#sBrief').checked = s.brief; $('#sBarge').checked = s.barge;
+  $('#sBrief').checked = s.brief;
   $('#sRate').value = s.rate; $('#rateVal').textContent = '×' + s.rate; $('#sModel').value = s.model;
   draftTimes = [...s.times]; draftDays = [...s.days]; draftTopic = s.topic;
   draftLoc = { lat: s.lat, lon: s.lon, locName: s.locName };
@@ -1029,7 +1032,7 @@ function readForm() {
   return Object.assign(settings(), {
     apiKey: $('#sKey').value.trim(), userName: $('#sUser').value.trim(), aiName: $('#sAi').value.trim() || '자비스',
     persona: $('#sPersona').value.trim() || DEFAULTS.persona, randomCalls: $('#sRandom').checked,
-    brief: $('#sBrief').checked, barge: $('#sBarge').checked,
+    brief: $('#sBrief').checked,
     voice: $('#sVoice').value, rate: Number($('#sRate').value), model: $('#sModel').value.trim(),
     times: draftTimes.filter(Boolean), days: draftDays
   }, draftLoc || {});
