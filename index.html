@@ -345,29 +345,29 @@ function speak(text, opts) {
 function stopSpeak() { speakToken++; try { speechSynthesis.cancel(); } catch (e) {} }
 
 /* ---------- Gemini ---------- */
-const MODEL_CANDIDATES = ['gemini-flash-latest', 'gemini-3.8-flash', 'gemini-3.6-flash',
-  'gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-3.1-flash-lite', 'gemini-2.5-flash'];
-async function gemini(system, contents, maxTokens, onTry) {
+const MODEL_CANDIDATES = ['gemini-flash-lite-latest', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite',
+  'gemini-flash-latest', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-flash'];
+/* 스트리밍: 글자가 만들어지는 대로 onDelta로 넘겨줌 → 첫 문장부터 바로 말할 수 있음 */
+async function gemini(system, contents, maxTokens, onTry, onDelta) {
   const s = settings();
   if (!s.apiKey) throw new Error('KEY');
   const okName = m => typeof m === 'string' && /^[a-z0-9][a-z0-9.\-]*$/i.test(m);
-  const list = [...new Set([s.model, store.get('workingModel', ''), ...MODEL_CANDIDATES].filter(okName))];
+  const list = [...new Set([s.model, store.get('fastModel', ''), ...MODEL_CANDIDATES].filter(okName))];
   let lastErr = null, sawQuota = false, sawTimeout = false, sawBusy = false;
   for (const m of list) {
     if (onTry) onTry(m);
-    // 생각(thinking)을 줄여서 빨리 대답하게 함. 지원 안 하는 모델이면 빼고 다시 보냄
-    const thinking = /^gemini-2\./.test(m) ? { thinkingBudget: 0 } : { thinkingLevel: 'low' };
+    const thinkOpts = /^gemini-2\./.test(m)
+      ? [{ thinkingBudget: 0 }, null]
+      : [{ thinkingLevel: 'minimal' }, { thinkingLevel: 'low' }, null];
     let busyRetried = false;
-    const attempts = [true, false];
-    for (let ai = 0; ai < attempts.length; ai++) {
-      const useThinking = attempts[ai];
-      const gen = { temperature: 0.9, maxOutputTokens: maxTokens || 2048 };
-      if (useThinking) gen.thinkingConfig = thinking;
+    for (let ti = 0; ti < thinkOpts.length; ti++) {
+      const gen = { temperature: 0.9, maxOutputTokens: maxTokens || 1024 };
+      if (thinkOpts[ti]) gen.thinkingConfig = thinkOpts[ti];
       const ctrl = new AbortController();
-      const to = setTimeout(() => ctrl.abort(), 20000);
+      let to = setTimeout(() => ctrl.abort(), 15000);
       let res;
       try {
-        res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(m) + ':generateContent', {
+        res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(m) + ':streamGenerateContent?alt=sse', {
           method: 'POST', signal: ctrl.signal,
           headers: { 'Content-Type': 'application/json', 'x-goog-api-key': s.apiKey },
           body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents, generationConfig: gen })
@@ -377,20 +377,39 @@ async function gemini(system, contents, maxTokens, onTry) {
         if (e.name === 'AbortError') { sawTimeout = true; lastErr = new Error('응답 시간 초과: ' + m); break; }
         throw new Error('NET');
       }
-      clearTimeout(to);
       if (res.ok) {
-        const j = await res.json();
-        const parts = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [];
-        const text = parts.filter(p => p.text && !p.thought).map(p => p.text).join('').trim();
-        if (text) { store.set('workingModel', m); return text; }
+        let full = '';
+        try {
+          const reader = res.body.getReader(), dec = new TextDecoder();
+          let buf = '';
+          for (;;) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            clearTimeout(to); to = setTimeout(() => ctrl.abort(), 15000);
+            buf += dec.decode(value, { stream: true });
+            let nl;
+            while ((nl = buf.indexOf('\n')) >= 0) {
+              const line = buf.slice(0, nl).trim(); buf = buf.slice(nl + 1);
+              if (!line.startsWith('data:')) continue;
+              let j; try { j = JSON.parse(line.slice(5)); } catch (e) { continue; }
+              const parts = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [];
+              const t = parts.filter(p => p.text && !p.thought).map(p => p.text).join('');
+              if (t) { full += t; if (onDelta) onDelta(t); }
+            }
+          }
+        } catch (e) { if (!full) { lastErr = new Error('응답이 끊겼어요'); clearTimeout(to); break; } }
+        clearTimeout(to);
+        full = full.trim();
+        if (full) { store.set('fastModel', m); return full; }
         lastErr = new Error('AI가 빈 대답을 했어요'); break;
       }
+      clearTimeout(to);
       const body = await res.text();
-      if (useThinking && res.status === 400 && /thinking/i.test(body)) continue;
+      if (res.status === 400 && thinkOpts[ti] && /thinking/i.test(body)) continue;
       if (res.status === 404 || (res.status === 400 && /not found|not supported|unsupported|invalid model|model name/i.test(body))) { lastErr = new Error('모델 없음: ' + m); break; }
       if (res.status === 429) { sawQuota = true; break; }
       if (res.status >= 500) {
-        if (!busyRetried) { busyRetried = true; await new Promise(r => setTimeout(r, 1200)); attempts.splice(ai + 1, 0, useThinking); continue; }
+        if (!busyRetried) { busyRetried = true; await new Promise(r => setTimeout(r, 800)); ti--; continue; }
         sawBusy = true; lastErr = new Error('AI 서버가 바빠요'); break;
       }
       if (res.status === 403 || (res.status === 400 && /api key/i.test(body))) throw new Error('KEY');
@@ -471,7 +490,7 @@ $('#callSoon').onclick = async () => {
 function history_replace() { try { history.replaceState(null, '', pageUrl()); } catch (e) {} }
 
 /* ---------- 통화 ---------- */
-let callActive = false, muted = false, convo = [], rec = null, callStart = 0, timerInt = null, silence = 0, wakeLock = null;
+let recInst = null, callActive = false, muted = false, convo = [], rec = null, callStart = 0, timerInt = null, silence = 0, wakeLock = null;
 
 function systemPrompt() {
   const s = settings(), user = s.userName || '상대', now = new Date();
@@ -516,56 +535,79 @@ async function startCall() {
     $('#callErr').textContent = '이 브라우저는 음성인식을 지원하지 않아요. 안드로이드는 크롬, 아이폰은 사파리로 열어 주세요.';
     setStatus('사용 불가'); return;
   }
-  // 아이폰/안드로이드: 사용자가 누른 순간에 음성 재생을 깨워 둠
-  try {
-    const u0 = new SpeechSynthesisUtterance('네'); u0.lang = 'ko-KR'; u0.volume = 0.01;
-    const v0 = pickVoice(); if (v0) u0.voice = v0;
-    speechSynthesis.speak(u0);
-  } catch (e) {}
-  try { if (navigator.wakeLock) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+  // 버튼을 누른 그 순간에 바로 인사 (아이폰은 이때만 확실히 소리가 남). 그동안 AI는 다음 말을 준비
+  const st = settings(), name = st.userName || '';
+  const casual = /반말/.test(st.persona) && !/존댓말/.test(st.persona);
+  const hello = casual
+    ? '여보세요' + (name ? ', ' + name + '야' : '') + '! 나 ' + (st.aiName || 'AI') + '야.'
+    : '여보세요' + (name ? ', ' + name + '님' : '') + '! ' + (st.aiName || 'AI') + '예요.';
   callActive = true; convo = []; silence = 0;
+  caption('ai', hello);
+  setStatus('말하는 중…');
+  const helloDone = speak(hello).then(() => { if (callActive && $('#callStatus').textContent === '말하는 중…') setStatus('생각 중…'); });
+  // 마이크도 통화마다 한 번만 만들어서 계속 씀 (권한 창이 덜 뜸)
+  try { recInst = new SR(); recInst.lang = 'ko-KR'; recInst.interimResults = true; recInst.continuous = false; recInst.maxAlternatives = 1; } catch (e) { recInst = null; }
+  try { if (navigator.wakeLock) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
   callStart = Date.now();
   timerInt = setInterval(() => {
     const sec = Math.floor((Date.now() - callStart) / 1000);
     $('#timer').textContent = pad(Math.floor(sec / 60)) + ':' + pad(sec % 60);
   }, 500);
-  await aiTurn('(전화가 연결됐어. 네가 먼저 말을 걸어.)');
+  await aiTurn('(전화가 연결됐고, 네가 방금 "' + hello + '"라고 먼저 인사했어. 인사는 반복하지 말고 바로 이어서 왜 전화했는지 자연스럽게 말해.)', helloDone, hello);
 }
-async function aiTurn(userText) {
+const cleanSay = t => t.replace(/\[끊기\]/g, '').replace(/\[끊?기?$/, '').replace(/[*#_`>\[\]()]/g, '').trim();
+async function aiTurn(userText, before, prefix) {
   if (!callActive) return;
   convo.push({ role: 'user', parts: [{ text: userText }] });
-  setStatus('생각 중…');
+  if (!before) setStatus('생각 중…');
+  let full = '', said = 0, chain = before || Promise.resolve(), started = !!before;
+  const pre = prefix ? prefix + ' ' : '';
+  const say = seg => {
+    const t = cleanSay(seg);
+    if (!t) return;
+    if (!started) { started = true; setStatus('말하는 중…'); $('#callAvatar').classList.add('talk'); }
+    chain = chain.then(() => callActive ? speak(t) : null);
+  };
+  const onDelta = t => {
+    full += t;
+    caption('ai', pre + cleanSay(full));
+    // 끝난 문장이 생기면 바로 말하기 시작
+    const rest = full.slice(said);
+    const m = rest.match(/^[\s\S]*[.!?…~\n]/);
+    if (m && !/\[[^\]]*$/.test(m[0])) { say(m[0]); said += m[0].length; }
+  };
   let reply;
-  try { reply = await gemini(systemPrompt(), convo.slice(-30), 0, m => setStatus('생각 중… (' + m + ')')); }
+  try { reply = await gemini(systemPrompt(), convo.slice(-30), 400, m => { if (!started) setStatus('생각 중… (' + m + ')'); }, d => { if (callActive) onDelta(d); }); }
   catch (e) {
-    convo.pop();
-    if (!convo.some(h => h.role === 'model')) { hangup(errText(e)); return; }
-    $('#callErr').textContent = errText(e);
-    await speak('죄송해요, 잘 못 들었어요. 다시 한 번 말씀해 주시겠어요?');
-    if (!callActive) return;
-    setTimeout(() => { $('#callErr').textContent = ''; }, 6000);
-    listen(); return;
+    if (full) { reply = full; }
+    else {
+      convo.pop();
+      if (!convo.some(h => h.role === 'model')) { hangup(errText(e)); return; }
+      $('#callErr').textContent = errText(e);
+      await speak('죄송해요, 잘 못 들었어요. 다시 한 번 말씀해 주시겠어요?');
+      if (!callActive) return;
+      setTimeout(() => { $('#callErr').textContent = ''; }, 6000);
+      listen(); return;
+    }
   }
   if (!callActive) return;
+  if (said < full.length) say(full.slice(said));
   const end = /\[끊기\]/.test(reply);
-  const clean = reply.replace(/\[끊기\]/g, '').replace(/[*#_`>\[\]()]/g, '').trim();
   convo.push({ role: 'model', parts: [{ text: reply }] });
-  caption('ai', clean);
-  setStatus('말하는 중…');
-  $('#callAvatar').classList.add('talk');
-  await speak(clean);
+  caption('ai', pre + cleanSay(reply));
+  await chain;
   $('#callAvatar').classList.remove('talk');
   if (!callActive) return;
   if (end) { setTimeout(() => hangup(''), 400); return; }
-  setTimeout(listen, 250);
+  setTimeout(listen, 150);
 }
 function listen() {
   if (!callActive) return;
   if (muted) { setStatus('음소거됨'); return; }
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  const r = new SR();
+  if (!recInst) { recInst = new SR(); recInst.lang = 'ko-KR'; recInst.interimResults = true; recInst.continuous = false; recInst.maxAlternatives = 1; }
+  const r = recInst;
   rec = r;
-  r.lang = 'ko-KR'; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
   let finalText = '', interim = '', lastErr = '';
   r.onresult = e => {
     interim = '';
